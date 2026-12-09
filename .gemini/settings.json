@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "name": "agnostic-prompt-guard",
+            "type": "command",
+            "command": "node .ai/shims/universal.mjs"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "matcher": "write_file|replace|run_shell_command",
+        "hooks": [
+          {
+            "name": "agnostic-tool-guard",
+            "type": "command",
+            "command": "node .ai/shims/universal.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

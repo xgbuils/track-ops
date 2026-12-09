@@ -1,0 +1,1 @@
+export type StepValue = -1 | 0 | 1;

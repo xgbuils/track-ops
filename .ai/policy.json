@@ -1,0 +1,6 @@
+{
+  "explicitApprovalFiles": [
+    "eslint.config.mjs"
+  ],
+  "approvalTtlSeconds": 900
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [{ "command": "node .ai/shims/universal.mjs" }],
+    "beforeFileEdit": [{ "command": "node .ai/shims/universal.mjs" }]
+  }
+}
