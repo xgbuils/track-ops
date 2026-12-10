@@ -25,3 +25,51 @@ describe("Segment.isDegenerated", () => {
     expect(createSegment(tolerance * 2).isDegenerated()).toBe(false);
   });
 });
+
+describe("Segment endpoint orientation", () => {
+  const coordinateFactory = new CoordinateFactory(6_371_000, 1, 18);
+
+  it.each([
+    {
+      name: "reversed longitude order",
+      start: [3, 0],
+      end: [1, 0],
+      expected: [[1, 0], [3, 0]],
+    },
+    {
+      name: "reversed latitude order at the same longitude",
+      start: [0, 2],
+      end: [0, 1],
+      expected: [[0, 1], [0, 2]],
+    },
+    {
+      name: "short arc across the antimeridian",
+      start: [-179, 0],
+      end: [179, 0],
+      expected: [[179, 0], [-179, 0]],
+    },
+    {
+      name: "180-degree longitude delta",
+      start: [90, 5],
+      end: [-90, -5],
+      expected: [[-90, -5], [90, 5]],
+    },
+    {
+      name: "equivalent antimeridian longitudes",
+      start: [180, 10],
+      end: [-180, 10],
+      expected: [[180, 10], [-180, 10]],
+    },
+  ])("orders endpoints canonically for $name", ({ start, end, expected }) => {
+    const segment = new Segment(
+      coordinateFactory.create(start[0], start[1]),
+      coordinateFactory.create(end[0], end[1]),
+      coordinateFactory,
+    );
+
+    expect(segment.toPrimitive()).toEqual(expected.map(([longitude, latitude]) => ({
+      longitude,
+      latitude,
+    })));
+  });
+});

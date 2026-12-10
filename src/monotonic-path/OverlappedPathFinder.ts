@@ -210,14 +210,20 @@ export class OverlappedPathFinder {
         )
       ) {
         const [start, end] = intersection.toPrimitive();
-        const cutsA: InnerPathCuts = {
+        let cutsA: InnerPathCuts = {
           start: this.#cutAtCoordinate(pathA, cursorA, start),
           end: this.#cutAtCoordinate(pathA, cursorA, end),
         };
-        const cutsB: InnerPathCuts = {
+        let cutsB: InnerPathCuts = {
           start: this.#cutAtCoordinate(pathB, cursorB, start),
           end: this.#cutAtCoordinate(pathB, cursorB, end),
         };
+        if (this.#compareProgress(pathA, cutsA.start.coord, cutsA.end.coord) > 0) {
+          cutsA = { start: cutsA.end, end: cutsA.start };
+        }
+        if (this.#compareProgress(pathB, cutsB.start.coord, cutsB.end.coord) > 0) {
+          cutsB = { start: cutsB.end, end: cutsB.start };
+        }
         this.#appendOverlap(overlappingPathCuts, cutsA, cutsB);
       }
 

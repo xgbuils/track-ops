@@ -89,16 +89,13 @@ describe("Segment.intersection", () => {
     expect(segmentPoint(overlap, 0)?.latitude).toBe(0);
   });
 
-  it("uses the midpoint for near endpoint contact even when the approach angle is large", () => {
+  it("does not report a crossing outside either finite arc", () => {
     const first = createSegment(-1, 0, 0, 0);
     const second = createSegment(0.000005, 0, 0.000005, 1);
 
     const overlap = first.intersection(second);
 
-    expect(overlap).not.toBeNull();
-    expect(segmentPoint(overlap, 0)).toEqual(segmentPoint(overlap, 1));
-    expect(segmentPoint(overlap, 0)?.longitude).toBeCloseTo(0.0000025, 9);
-    expect(segmentPoint(overlap, 0)?.latitude).toBe(0);
+    expect(overlap).toBeNull();
   });
 
   it("only treats endpoint gaps strictly below the distance tolerance as contact", () => {
@@ -189,6 +186,35 @@ describe("Segment.intersection", () => {
     expect(overlap).not.toBeNull();
     expect(segmentPoint(overlap, 0)).toEqual(segmentPoint(overlap, 1));
     expect(segmentPoint(overlap, 0)).toEqual({ longitude: 0, latitude: 0 });
+  });
+
+  it("calculates intersections where the great-circle arcs cross", () => {
+    const eastWestArc = createSegment(-45, 30, 45, 30);
+    const meridianArc = createSegment(0, 0, 0, 70);
+
+    const intersection = eastWestArc.intersection(meridianArc);
+
+    expect(segmentPoint(intersection, 0)?.longitude).toBeCloseTo(0, 12);
+    expect(segmentPoint(intersection, 0)?.latitude).toBeCloseTo(39.2315204836, 9);
+    expect(segmentPoint(intersection, 0)).toEqual(segmentPoint(intersection, 1));
+  });
+
+  it("does not report a planar crossing when the great-circle arcs do not cross", () => {
+    const eastWestArc = createSegment(-45, 30, 45, 30);
+    const meridianArc = createSegment(0, 25, 0, 35);
+
+    expect(eastWestArc.intersection(meridianArc)).toBeNull();
+  });
+
+  it("finds great-circle intersections across the antimeridian", () => {
+    const first = createSegment(179, -1, -179, 1);
+    const second = createSegment(179, 1, -179, -1);
+
+    const intersection = first.intersection(second);
+    const point = segmentPoint(intersection, 0);
+
+    expect(Math.abs(point?.longitude ?? 0)).toBeCloseTo(180, 10);
+    expect(point?.latitude).toBeCloseTo(0, 10);
   });
 
   it("returns the tolerance-limited overlap for a shallow crossing", () => {

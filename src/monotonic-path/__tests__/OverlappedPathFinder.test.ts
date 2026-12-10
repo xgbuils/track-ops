@@ -198,6 +198,17 @@ describe("OverlappedPathFinder", () => {
         assertCut(cutsA.start).toHaveEqualCoord(cutsB.start);
       });
 
+      it("orders each overlap according to its path when paths run in opposite directions", () => {
+        const pathA = createPath([[0, 0], [0.001, 0]]);
+        const pathB = createPath([[0.001, 0], [0, 0]]);
+        const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
+
+        assertCut(cutsA.start).toHaveEqualCoord(pathA.first());
+        assertCut(cutsA.end).toHaveEqualCoord(pathA.last());
+        assertCut(cutsB.start).toHaveEqualCoord(pathB.first());
+        assertCut(cutsB.end).toHaveEqualCoord(pathB.last());
+      });
+
       it.each([
         {
           name: "the first path endpoint lies inside the second segment",
