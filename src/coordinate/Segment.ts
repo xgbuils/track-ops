@@ -6,8 +6,7 @@ import {
   geographicDelta,
   toUnitVector,
 } from "./SphericalCoordinates.ts";
-import { UnitVector3 } from "./UnitVector3.ts";
-import { Vector3 } from "./Vector3.ts";
+import type { UnitVector3 } from "./UnitVector3.ts";
 
 type Point = { longitude: number; latitude: number };
 
@@ -20,18 +19,6 @@ function shouldReverse(start: Point, end: Point): boolean {
     delta.longitude < 0 ||
     (delta.longitude === 0 && delta.latitude < 0)
   );
-}
-
-function tangentFrom(origin: UnitVector3, point: UnitVector3): UnitVector3 | null {
-  const originPosition = origin.toPrimitive();
-  const pointPosition = point.toPrimitive();
-  const projection = origin.dot(point);
-  const tangent = new Vector3(
-    pointPosition.x - originPosition.x * projection,
-    pointPosition.y - originPosition.y * projection,
-    pointPosition.z - originPosition.z * projection,
-  );
-  return tangent.magnitude() === 0 ? null : UnitVector3.normalized(tangent);
 }
 
 export class Segment {
@@ -167,11 +154,8 @@ export class Segment {
     const crossingVector = toUnitVector(crossing.toPrimitive());
     const firstVector = toUnitVector(firstEndpoint.toPrimitive());
     const secondVector = toUnitVector(secondEndpoint.toPrimitive());
-    const firstTangent = tangentFrom(crossingVector, firstVector);
-    const secondTangent = tangentFrom(crossingVector, secondVector);
-    const rayAngle = firstTangent === null || secondTangent === null
-      ? 0
-      : firstTangent.angularDistance(secondTangent);
+    const firstRay = new GreatCircleArc(crossingVector, firstVector);
+    const secondRay = new GreatCircleArc(crossingVector, secondVector);
     const firstAngle = crossingVector.angularDistance(firstVector);
     const secondAngle = crossingVector.angularDistance(secondVector);
     const radius = firstAngle > 0
@@ -181,13 +165,13 @@ export class Segment {
       firstEndpoint.getTolerance(),
       secondEndpoint.getTolerance(),
     );
-    const sineOfHalfRayAngle = Math.sin(rayAngle / 2);
-    const sineRatio = sineOfHalfRayAngle === 0
-      ? Infinity
-      : Math.sin(tolerance / (2 * radius)) / sineOfHalfRayAngle;
-    const distanceToTolerance = sineRatio > 1
+    const angularTravel = firstRay.angularTravelUntilSeparation(
+      secondRay,
+      tolerance / radius,
+    );
+    const distanceToTolerance = angularTravel === null
       ? Math.PI * radius
-      : radius * Math.asin(sineRatio);
+      : radius * angularTravel;
     const firstDistance = Math.min(
       distanceToTolerance,
       firstEndpoint.distance(crossing) / 2,

@@ -71,6 +71,36 @@ export class GreatCircleArc {
     return Math.acos(cosine);
   }
 
+  angularTravelUntilSeparation(
+    other: GreatCircleArc,
+    separationAngle: number,
+  ): number | null {
+    if (
+      !Number.isFinite(separationAngle)
+      || separationAngle < 0
+      || separationAngle > Math.PI
+    ) {
+      throw new RangeError("Separation angle must be between 0 and pi radians.");
+    }
+    if (this.#start.angularDistance(other.#start) > ARC_MEMBERSHIP_TOLERANCE) {
+      return null;
+    }
+
+    const firstTangent = this.#tangentAtStart();
+    const secondTangent = other.#tangentAtStart();
+    if (firstTangent === null || secondTangent === null) return null;
+
+    const rayAngle = firstTangent.angularDistance(secondTangent);
+    const sineOfHalfRayAngle = Math.sin(rayAngle / 2);
+    if (sineOfHalfRayAngle === 0) {
+      return separationAngle === 0 ? 0 : null;
+    }
+
+    const sineRatio = Math.sin(separationAngle / 2) / sineOfHalfRayAngle;
+    if (sineRatio > 1) return null;
+    return Math.asin(Math.max(0, sineRatio));
+  }
+
   intersectionPoints(other: GreatCircleArc): Array<UnitVector3> {
     const firstNormal = this.#start.cross(this.#end);
     const secondNormal = other.#start.cross(other.#end);
@@ -103,5 +133,17 @@ export class GreatCircleArc {
     const pathAngle = this.#start.angularDistance(point)
       + point.angularDistance(this.#end);
     return pathAngle - arcAngle <= ARC_MEMBERSHIP_TOLERANCE;
+  }
+
+  #tangentAtStart(): UnitVector3 | null {
+    const startPosition = this.#start.toPrimitive();
+    const endPosition = this.#end.toPrimitive();
+    const projection = this.#start.dot(this.#end);
+    const tangent = new Vector3(
+      endPosition.x - startPosition.x * projection,
+      endPosition.y - startPosition.y * projection,
+      endPosition.z - startPosition.z * projection,
+    );
+    return tangent.magnitude() === 0 ? null : UnitVector3.normalized(tangent);
   }
 }

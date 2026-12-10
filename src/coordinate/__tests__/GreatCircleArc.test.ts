@@ -49,4 +49,39 @@ describe("GreatCircleArc", () => {
     expect(equator.angleTo(meridian)).toBeCloseTo(Math.PI / 2);
     expect(equator.angleTo(equator)).toBeCloseTo(0);
   });
+
+  it("calculates angular travel until two rays reach a given separation", () => {
+    const crossing = toUnitVector({ longitude: 0, latitude: 0 });
+    const equator = new GreatCircleArc(
+      crossing,
+      toUnitVector({ longitude: 90, latitude: 0 }),
+    );
+    const meridian = new GreatCircleArc(
+      crossing,
+      toUnitVector({ longitude: 0, latitude: 90 }),
+    );
+    const separation = 0.001;
+
+    const travel = equator.angularTravelUntilSeparation(meridian, separation);
+
+    expect(travel).not.toBeNull();
+    const longitude = travel! * 180 / Math.PI;
+    const firstPoint = toUnitVector({ longitude, latitude: 0 });
+    const secondPoint = toUnitVector({ longitude: 0, latitude: longitude });
+    expect(firstPoint.angularDistance(secondPoint)).toBeCloseTo(separation, 12);
+  });
+
+  it("returns null when the requested separation cannot be reached", () => {
+    const crossing = toUnitVector({ longitude: 0, latitude: 0 });
+    const first = new GreatCircleArc(
+      crossing,
+      toUnitVector({ longitude: 90, latitude: 0 }),
+    );
+    const sameRay = new GreatCircleArc(
+      crossing,
+      toUnitVector({ longitude: 45, latitude: 0 }),
+    );
+
+    expect(first.angularTravelUntilSeparation(sameRay, 0.001)).toBeNull();
+  });
 });
