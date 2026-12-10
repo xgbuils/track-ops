@@ -34,21 +34,6 @@ function tangentFrom(origin: UnitVector3, point: UnitVector3): UnitVector3 | nul
   return tangent.magnitude() === 0 ? null : UnitVector3.normalized(tangent);
 }
 
-function midpoint(
-  first: Coordinate,
-  second: Coordinate,
-  coordinateFactory: CoordinateFactory,
-): Coordinate {
-  const midpoint = new GreatCircleArc(
-    toUnitVector(first.toPrimitive()),
-    toUnitVector(second.toPrimitive()),
-  ).midpoint();
-  if (midpoint === null) return first;
-
-  const position = fromUnitVector(midpoint);
-  return coordinateFactory.create(position.longitude, position.latitude);
-}
-
 export class Segment {
   #start: Coordinate;
   #end: Coordinate;
@@ -133,7 +118,7 @@ export class Segment {
     ] as const;
     for (const [first, second] of endpoints) {
       if (!first.isEqual(second)) continue;
-      const contact = midpoint(first, second, this.#coordinateFactory);
+      const contact = first.midpointWith(second);
       return new Segment(contact, contact, this.#coordinateFactory);
     }
     return null;
@@ -145,7 +130,7 @@ export class Segment {
     const projection = target.project(point);
     if (projection === null || !point.isEqual(projection)) return null;
 
-    const contact = midpoint(point, projection, this.#coordinateFactory);
+    const contact = point.midpointWith(projection);
     return new Segment(contact, contact, this.#coordinateFactory);
   }
 
@@ -157,17 +142,17 @@ export class Segment {
     crossing: Coordinate | null,
   ): Coordinate | null {
     if (firstEndpoint.isEqual(secondEndpoint)) {
-      return midpoint(firstEndpoint, secondEndpoint, this.#coordinateFactory);
+      return firstEndpoint.midpointWith(secondEndpoint);
     }
 
     const firstProjection = secondSegment.project(firstEndpoint);
     if (firstProjection !== null && firstEndpoint.isEqual(firstProjection)) {
-      return midpoint(firstEndpoint, firstProjection, this.#coordinateFactory);
+      return firstEndpoint.midpointWith(firstProjection);
     }
 
     const secondProjection = firstSegment.project(secondEndpoint);
     if (secondProjection !== null && secondEndpoint.isEqual(secondProjection)) {
-      return midpoint(secondEndpoint, secondProjection, this.#coordinateFactory);
+      return secondEndpoint.midpointWith(secondProjection);
     }
 
     if (crossing === null) return null;
@@ -217,7 +202,7 @@ export class Segment {
     const secondPoint = secondDistance === 0 || crossing.isEqual(secondEndpoint)
       ? crossing
       : crossing.toPointWithDistance(secondEndpoint, secondDistance);
-    return midpoint(firstPoint, secondPoint, this.#coordinateFactory);
+    return firstPoint.midpointWith(secondPoint);
   }
 
   #crossingPoint(other: Segment): Coordinate | null {

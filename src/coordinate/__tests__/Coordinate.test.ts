@@ -19,6 +19,22 @@ describe("Coordinate", () => {
     expect(a.distance(b)).toBeCloseTo(111194.9, 0);
   });
 
+  it("calculates the spherical midpoint and preserves coordinate settings", () => {
+    const first = new Coordinate(0, 0, EARTH_RADIUS, 10, 18);
+    const second = new Coordinate(90, 0, EARTH_RADIUS, 10, 18);
+
+    const midpoint = first.midpointWith(second);
+
+    expect(midpoint.toPrimitive().longitude).toBeCloseTo(45, 12);
+    expect(midpoint.toPrimitive().latitude).toBeCloseTo(0, 12);
+    expect(midpoint.distance(first)).toBeCloseTo(
+      midpoint.distance(second),
+      6,
+    );
+    expect(midpoint.getTolerance()).toBe(10);
+    expect(midpoint.getAngleTolerance()).toBe(18);
+  });
+
   it("returns latitude and longitude tolerances in degrees", () => {
     const tolerance = 100;
     const equator = new Coordinate(0, 0, EARTH_RADIUS, tolerance, 18);

@@ -60,6 +60,17 @@ export class Coordinate {
     );
   }
 
+  midpointWith(coord: Coordinate): Coordinate {
+    const midpoint = new GreatCircleArc(
+      toUnitVector(this.toPrimitive()),
+      toUnitVector(coord.toPrimitive()),
+    ).midpoint();
+    if (midpoint === null) return this;
+
+    const position = fromUnitVector(midpoint);
+    return this.#coordinateAt(position.longitude, position.latitude);
+  }
+
   toPointWithDistance(coord: Coordinate, distance: number): Coordinate {
     if (this.isEqual(coord)) {
       throw new RangeError("Cannot determine a direction from equal coordinates.");
