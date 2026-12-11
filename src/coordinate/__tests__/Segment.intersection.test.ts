@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { CoordinateFactory } from "../CoordinateFactory.ts";
-import { Segment } from "../Segment.ts";
+import type { Segment } from "../Segment.ts";
+import { SegmentFactory } from "../SegmentFactory.ts";
 
 describe("Segment.intersection", () => {
-  const factory = new CoordinateFactory(6_371_000, 1, 18);
+  const RADIUS = 6_371_000;
+  const TOLERANCE = 1;
+  const ANGLE_TOLERANCE = 18;
+  const factory = new CoordinateFactory(RADIUS, TOLERANCE, ANGLE_TOLERANCE);
+  const segmentFactory = new SegmentFactory(
+    RADIUS,
+    TOLERANCE,
+    ANGLE_TOLERANCE,
+  );
 
   function createSegment(
     startLongitude: number,
@@ -11,10 +20,9 @@ describe("Segment.intersection", () => {
     endLongitude: number,
     endLatitude: number,
   ): Segment {
-    return new Segment(
+    return segmentFactory.create(
       factory.create(startLongitude, startLatitude),
       factory.create(endLongitude, endLatitude),
-      factory,
     );
   }
 
@@ -70,15 +78,13 @@ describe("Segment.intersection", () => {
   }
 
   it("uses the midpoint when two endpoints are within tolerance", () => {
-    const first = new Segment(
+    const first = segmentFactory.create(
       factory.create(-1, 0),
       factory.create(0, 0),
-      factory,
     );
-    const second = new Segment(
+    const second = segmentFactory.create(
       factory.create(0.000005, 0),
       factory.create(1, 0),
-      factory,
     );
 
     const overlap = first.intersection(second);
@@ -124,15 +130,13 @@ describe("Segment.intersection", () => {
   });
 
   it("returns the middle segment for nearby parallel segments", () => {
-    const first = new Segment(
+    const first = segmentFactory.create(
       factory.create(-0.01, 0),
       factory.create(0.01, 0),
-      factory,
     );
-    const second = new Segment(
+    const second = segmentFactory.create(
       factory.create(-0.01, 0.000005),
       factory.create(0.01, 0.000005),
-      factory,
     );
 
     const overlap = first.intersection(second);
@@ -170,15 +174,13 @@ describe("Segment.intersection", () => {
   });
 
   it("keeps an exact crossing point when the angle exceeds the tolerance", () => {
-    const horizontal = new Segment(
+    const horizontal = segmentFactory.create(
       factory.create(-1, 0),
       factory.create(1, 0),
-      factory,
     );
-    const vertical = new Segment(
+    const vertical = segmentFactory.create(
       factory.create(0, -1),
       factory.create(0, 1),
-      factory,
     );
 
     const overlap = horizontal.intersection(vertical);
@@ -218,16 +220,14 @@ describe("Segment.intersection", () => {
   });
 
   it("returns the tolerance-limited overlap for a shallow crossing", () => {
-    const horizontal = new Segment(
+    const horizontal = segmentFactory.create(
       factory.create(-1, 0),
       factory.create(1, 0),
-      factory,
     );
     const tenDegreeSlope = Math.tan(Math.PI / 18);
-    const diagonal = new Segment(
+    const diagonal = segmentFactory.create(
       factory.create(-1, -tenDegreeSlope),
       factory.create(1, tenDegreeSlope),
-      factory,
     );
 
     const overlap = horizontal.intersection(diagonal);
@@ -273,15 +273,18 @@ describe("Segment.intersection", () => {
       1,
       measuredAngle,
     );
-    const horizontalAtThreshold = new Segment(
+    const thresholdSegmentFactory = new SegmentFactory(
+      6_371_000,
+      1,
+      measuredAngle,
+    );
+    const horizontalAtThreshold = thresholdSegmentFactory.create(
       exactThresholdFactory.create(-1, 0),
       exactThresholdFactory.create(1, 0),
-      exactThresholdFactory,
     );
-    const diagonalAtThreshold = new Segment(
+    const diagonalAtThreshold = thresholdSegmentFactory.create(
       exactThresholdFactory.create(-1, -halfLatitude * 180 / Math.PI),
       exactThresholdFactory.create(1, halfLatitude * 180 / Math.PI),
-      exactThresholdFactory,
     );
 
     const overlap = horizontalAtThreshold.intersection(diagonalAtThreshold);
@@ -307,6 +310,24 @@ describe("Segment.intersection", () => {
     expect(segmentLength(overlap!)).toBeLessThan(12);
   });
 
+  it("finds the tolerance-limited overlap when the crossing falls outside both segments", () => {
+    const tenDegreeSlope = Math.tan(Math.PI / 18);
+    const horizontal = segmentFactory.create(
+      factory.create(0.00005, 0),
+      factory.create(1, 0),
+    );
+    const diagonal = segmentFactory.create(
+      factory.create(0.00005, 0.00005 * tenDegreeSlope),
+      factory.create(1, tenDegreeSlope),
+    );
+
+    const overlap = horizontal.intersection(diagonal);
+
+    expect(overlap).not.toBeNull();
+    expect(segmentLength(overlap!)).toBeGreaterThan(0);
+    expect(segmentLength(overlap!)).toBeLessThan(1);
+  });
+
   it("returns a point for an exact intersection of degenerate and regular segments", () => {
     const point = createSegment(0, 0, 0, 0);
     const line = createSegment(-1, 0, 1, 0);
@@ -328,15 +349,13 @@ describe("Segment.intersection", () => {
   });
 
   it("handles nearby segments across the antimeridian and at high latitude", () => {
-    const acrossAntimeridian = new Segment(
+    const acrossAntimeridian = segmentFactory.create(
       factory.create(179.99, 0),
       factory.create(-179.99, 0),
-      factory,
     );
-    const nearbyAcrossAntimeridian = new Segment(
+    const nearbyAcrossAntimeridian = segmentFactory.create(
       factory.create(179.99, 0.000005),
       factory.create(-179.99, 0.000005),
-      factory,
     );
     const highLatitude = createSegment(-0.01, 80, 0.01, 80);
     const nearbyHighLatitude = createSegment(-0.01, 80.000005, 0.01, 80.000005);

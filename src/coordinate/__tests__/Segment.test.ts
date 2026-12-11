@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { CoordinateFactory } from "../CoordinateFactory.ts";
-import { Segment } from "../Segment.ts";
+import type { Segment } from "../Segment.ts";
+import { SegmentFactory } from "../SegmentFactory.ts";
 
 describe("Segment.isDegenerated", () => {
   const radius = 6_371_000;
   const tolerance = 1;
   const coordinateFactory = new CoordinateFactory(radius, tolerance, 18);
+  const segmentFactory = new SegmentFactory(radius, tolerance, 18);
 
   function createSegment(endDistanceMeters: number): Segment {
     const endLongitude = endDistanceMeters / radius * 180 / Math.PI;
-    return new Segment(
+    return segmentFactory.create(
       coordinateFactory.create(0, 0),
       coordinateFactory.create(endLongitude, 0),
-      coordinateFactory,
     );
   }
 
@@ -28,6 +29,7 @@ describe("Segment.isDegenerated", () => {
 
 describe("Segment endpoint orientation", () => {
   const coordinateFactory = new CoordinateFactory(6_371_000, 1, 18);
+  const segmentFactory = new SegmentFactory(6_371_000, 1, 18);
 
   it.each([
     {
@@ -61,10 +63,9 @@ describe("Segment endpoint orientation", () => {
       expected: [[180, 10], [-180, 10]],
     },
   ])("orders endpoints canonically for $name", ({ start, end, expected }) => {
-    const segment = new Segment(
+    const segment = segmentFactory.create(
       coordinateFactory.create(start[0], start[1]),
       coordinateFactory.create(end[0], end[1]),
-      coordinateFactory,
     );
 
     expect(segment.toPrimitive()).toEqual(expected.map(([longitude, latitude]) => ({

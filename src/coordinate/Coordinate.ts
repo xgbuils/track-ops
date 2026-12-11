@@ -31,14 +31,6 @@ export class Coordinate {
     this.#angleTolerance = angleTolerance;
   }
 
-  getAngleTolerance(): number {
-    return this.#angleTolerance;
-  }
-
-  getTolerance(): number {
-    return this.#tolerance;
-  }
-
   angularTolerance(): { longitude: number; latitude: number } {
     const angularToleranceRadians = this.#tolerance / this.#radius;
     const latitudeTolerance = angularToleranceRadians * RAD_TO_DEG;
@@ -61,14 +53,18 @@ export class Coordinate {
   }
 
   midpointWith(coord: Coordinate): Coordinate {
-    const midpoint = new GreatCircleArc(
-      toUnitVector(this.toPrimitive()),
-      toUnitVector(coord.toPrimitive()),
-    ).midpoint();
+    const midpoint = this.arcWith(coord).midpoint();
     if (midpoint === null) return this;
 
     const position = fromUnitVector(midpoint);
     return this.#coordinateAt(position.longitude, position.latitude);
+  }
+
+  arcWith(coord: Coordinate): GreatCircleArc {
+    return new GreatCircleArc(
+      toUnitVector(this.toPrimitive()),
+      toUnitVector(coord.toPrimitive()),
+    );
   }
 
   toPointWithDistance(coord: Coordinate, distance: number): Coordinate {

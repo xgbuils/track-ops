@@ -1,11 +1,9 @@
 import type { Coordinate } from "./Coordinate.ts";
 import type { CoordinateFactory } from "./CoordinateFactory.ts";
-import { GreatCircleArc } from "./GreatCircleArc.ts";
-import {
-  fromUnitVector,
-  geographicDelta,
-  toUnitVector,
-} from "./SphericalCoordinates.ts";
+import { ArcSpan } from "./ArcSpan.ts";
+import type { GreatCircleArc } from "./GreatCircleArc.ts";
+import { geographicDelta } from "./SphericalCoordinates.ts";
+import { ToleranceCorridor } from "./ToleranceCorridor.ts";
 import type { UnitVector3 } from "./UnitVector3.ts";
 
 type Point = { longitude: number; latitude: number };
@@ -24,13 +22,23 @@ function shouldReverse(start: Point, end: Point): boolean {
 export class Segment {
   #start: Coordinate;
   #end: Coordinate;
+  #radius: number;
+  #tolerance: number;
+  #angleTolerance: number;
   #coordinateFactory: CoordinateFactory;
 
   constructor(
     start: Coordinate,
     end: Coordinate,
+    radius: number,
+    tolerance: number,
+    angleTolerance: number,
     coordinateFactory: CoordinateFactory,
   ) {
+    this.#radius = radius;
+    this.#tolerance = tolerance;
+    this.#angleTolerance = angleTolerance;
+    this.#coordinateFactory = coordinateFactory;
     if (shouldReverse(start.toPrimitive(), end.toPrimitive())) {
       this.#start = end;
       this.#end = start;
@@ -38,7 +46,6 @@ export class Segment {
       this.#start = start;
       this.#end = end;
     }
-    this.#coordinateFactory = coordinateFactory;
   }
 
   toPrimitive(): [
@@ -73,27 +80,44 @@ export class Segment {
       return this.#degenerateIntersection(other);
     }
 
-    const crossing = this.#crossingPoint(other);
-    if (this.#angleWith(other) > this.#allowedAngleWith(other)) {
-      return crossing === null
-        ? null
-        : new Segment(crossing, crossing, this.#coordinateFactory);
+    const firstArc = this.#arc();
+    const secondArc = other.#arc();
+    if (firstArc.angleTo(secondArc) * RAD_TO_DEG > this.#allowedAngleWith(other)) {
+      return this.#pointIntersection(other, firstArc, secondArc);
     }
 
-    const start = this.#overlapEndpoint(
-      this.#start, other.#start, this, other, crossing,
+    const start = this.#projectedOverlapEndpoint(
+      this.#start, other.#start, this, other,
     );
-    if (start === null) return this.#nearEndpointContact(other);
+    if (start === null) {
+      return this.#toleranceOverlap(other, firstArc, secondArc)
+        ?? this.#nearEndpointContact(other);
+    }
 
-    const end = this.#overlapEndpoint(
-      this.#end, other.#end, this, other, crossing,
+    const end = this.#projectedOverlapEndpoint(
+      this.#end, other.#end, this, other,
     );
     if (end === null) {
-      if (crossing !== null) return null;
-      return this.#nearEndpointContact(other);
+      return this.#toleranceOverlap(other, firstArc, secondArc)
+        ?? this.#nearEndpointContact(other);
     }
 
-    return new Segment(start, end, this.#coordinateFactory);
+    return this.#createSegment(start, end);
+  }
+
+  #arc(): GreatCircleArc {
+    return this.#start.arcWith(this.#end);
+  }
+
+  #createSegment(start: Coordinate, end: Coordinate): Segment {
+    return new Segment(
+      start,
+      end,
+      this.#radius,
+      this.#tolerance,
+      this.#angleTolerance,
+      this.#coordinateFactory,
+    );
   }
 
   #nearEndpointContact(other: Segment): Segment | null {
@@ -106,7 +130,7 @@ export class Segment {
     for (const [first, second] of endpoints) {
       if (!first.isEqual(second)) continue;
       const contact = first.midpointWith(second);
-      return new Segment(contact, contact, this.#coordinateFactory);
+      return this.#createSegment(contact, contact);
     }
     return null;
   }
@@ -118,15 +142,14 @@ export class Segment {
     if (projection === null || !point.isEqual(projection)) return null;
 
     const contact = point.midpointWith(projection);
-    return new Segment(contact, contact, this.#coordinateFactory);
+    return this.#createSegment(contact, contact);
   }
 
-  #overlapEndpoint(
+  #projectedOverlapEndpoint(
     firstEndpoint: Coordinate,
     secondEndpoint: Coordinate,
     firstSegment: Segment,
     secondSegment: Segment,
-    crossing: Coordinate | null,
   ): Coordinate | null {
     if (firstEndpoint.isEqual(secondEndpoint)) {
       return firstEndpoint.midpointWith(secondEndpoint);
@@ -142,63 +165,76 @@ export class Segment {
       return secondEndpoint.midpointWith(secondProjection);
     }
 
-    if (crossing === null) return null;
-    return this.#endpointAtTolerance(crossing, firstEndpoint, secondEndpoint);
+    return null;
   }
 
-  #endpointAtTolerance(
-    crossing: Coordinate,
-    firstEndpoint: Coordinate,
-    secondEndpoint: Coordinate,
-  ): Coordinate {
-    const crossingVector = toUnitVector(crossing.toPrimitive());
-    const firstVector = toUnitVector(firstEndpoint.toPrimitive());
-    const secondVector = toUnitVector(secondEndpoint.toPrimitive());
-    const firstRay = new GreatCircleArc(crossingVector, firstVector);
-    const secondRay = new GreatCircleArc(crossingVector, secondVector);
-    const firstAngle = crossingVector.angularDistance(firstVector);
-    const secondAngle = crossingVector.angularDistance(secondVector);
-    const radius = firstAngle > 0
-      ? firstEndpoint.distance(crossing) / firstAngle
-      : secondEndpoint.distance(crossing) / secondAngle;
-    const tolerance = Math.min(
-      firstEndpoint.getTolerance(),
-      secondEndpoint.getTolerance(),
+  #toleranceOverlap(
+    other: Segment,
+    firstArc: GreatCircleArc,
+    secondArc: GreatCircleArc,
+  ): Segment | null {
+    const tolerance = Math.min(this.#tolerance, other.#tolerance);
+    const corridor = new ToleranceCorridor(
+      firstArc,
+      secondArc,
+      tolerance / this.#radius,
     );
-    const angularTravel = firstRay.angularTravelUntilSeparation(
-      secondRay,
-      tolerance / radius,
-    );
-    const distanceToTolerance = angularTravel === null
-      ? Math.PI * radius
-      : radius * angularTravel;
-    const firstDistance = Math.min(
-      distanceToTolerance,
-      firstEndpoint.distance(crossing) / 2,
-    );
-    const secondDistance = Math.min(
-      distanceToTolerance,
-      secondEndpoint.distance(crossing) / 2,
-    );
-    const firstPoint = firstDistance === 0 || crossing.isEqual(firstEndpoint)
-      ? crossing
-      : crossing.toPointWithDistance(firstEndpoint, firstDistance);
-    const secondPoint = secondDistance === 0 || crossing.isEqual(secondEndpoint)
-      ? crossing
-      : crossing.toPointWithDistance(secondEndpoint, secondDistance);
-    return firstPoint.midpointWith(secondPoint);
+
+    for (const crossing of firstArc.planeIntersections(secondArc)) {
+      const firstSpan = ArcSpan.fromArc(firstArc, crossing);
+      const secondSpan = ArcSpan.fromArc(secondArc, crossing);
+      if (firstSpan === null || secondSpan === null) continue;
+
+      const overlap = corridor.overlap(firstSpan, secondSpan);
+      if (overlap === null) continue;
+
+      const start = this.#coordinateFactory
+        .createFromUnitVector(overlap.first.startPoint())
+        .midpointWith(
+          this.#coordinateFactory.createFromUnitVector(
+            overlap.second.startPoint(),
+          ),
+        );
+      const end = this.#coordinateFactory
+        .createFromUnitVector(overlap.first.endPoint())
+        .midpointWith(
+          this.#coordinateFactory.createFromUnitVector(
+            overlap.second.endPoint(),
+          ),
+        );
+
+      return this.#createSegment(start, end);
+    }
+
+    return null;
   }
 
-  #crossingPoint(other: Segment): Coordinate | null {
-    const firstStart = toUnitVector(this.#start.toPrimitive());
-    const firstEnd = toUnitVector(this.#end.toPrimitive());
-    const secondStart = toUnitVector(other.#start.toPrimitive());
-    const secondEnd = toUnitVector(other.#end.toPrimitive());
-    const firstArc = new GreatCircleArc(firstStart, firstEnd);
-    const secondArc = new GreatCircleArc(secondStart, secondEnd);
-    const crossing = firstArc.intersectionPoints(secondArc)[0];
+  #pointIntersection(
+    other: Segment,
+    firstArc: GreatCircleArc,
+    secondArc: GreatCircleArc,
+  ): Segment | null {
+    const crossing = firstArc.planeIntersections(secondArc)
+      .find((point) => firstArc.contains(point) && secondArc.contains(point));
     if (crossing === undefined) return null;
 
+    const coordinate = this.#coordinateForCrossing(
+      other,
+      firstArc,
+      secondArc,
+      crossing,
+    );
+    return this.#createSegment(coordinate, coordinate);
+  }
+
+  #coordinateForCrossing(
+    other: Segment,
+    firstArc: GreatCircleArc,
+    secondArc: GreatCircleArc,
+    crossing: UnitVector3,
+  ): Coordinate {
+    const [firstStart, firstEnd] = firstArc.endpoints();
+    const [secondStart, secondEnd] = secondArc.endpoints();
     const endpointPairs: Array<[UnitVector3, Coordinate]> = [
       [firstStart, this.#start],
       [firstEnd, this.#end],
@@ -210,27 +246,15 @@ export class Segment {
     );
     if (matchingEndpoint !== undefined) return matchingEndpoint[1];
 
-    const position = fromUnitVector(crossing);
-    return this.#coordinateFactory.create(position.longitude, position.latitude);
+    return this.#coordinateFactory.createFromUnitVector(crossing);
   }
 
   #angleWith(other: Segment): number {
-    const firstArc = new GreatCircleArc(
-      toUnitVector(this.#start.toPrimitive()),
-      toUnitVector(this.#end.toPrimitive()),
-    );
-    const secondArc = new GreatCircleArc(
-      toUnitVector(other.#start.toPrimitive()),
-      toUnitVector(other.#end.toPrimitive()),
-    );
-    return firstArc.angleTo(secondArc) * RAD_TO_DEG;
+    return this.#arc().angleTo(other.#arc()) * RAD_TO_DEG;
   }
 
   #allowedAngleWith(other: Segment): number {
-    return Math.min(
-      this.#start.getAngleTolerance(),
-      other.#start.getAngleTolerance(),
-    );
+    return Math.min(this.#angleTolerance, other.#angleTolerance);
   }
 
 

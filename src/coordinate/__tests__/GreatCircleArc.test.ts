@@ -3,6 +3,44 @@ import { GreatCircleArc } from "../GreatCircleArc.ts";
 import { fromUnitVector, toUnitVector } from "../SphericalCoordinates.ts";
 
 describe("GreatCircleArc", () => {
+  it("returns the angular length of the arc", () => {
+    const arc = new GreatCircleArc(
+      toUnitVector({ longitude: 0, latitude: 0 }),
+      toUnitVector({ longitude: 90, latitude: 0 }),
+    );
+
+    expect(arc.angularLength()).toBeCloseTo(Math.PI / 2, 12);
+  });
+
+  it("returns the two antipodal intersections of the underlying great circles", () => {
+    const equator = new GreatCircleArc(
+      toUnitVector({ longitude: 0, latitude: 0 }),
+      toUnitVector({ longitude: 90, latitude: 0 }),
+    );
+    const meridian = new GreatCircleArc(
+      toUnitVector({ longitude: 0, latitude: 0 }),
+      toUnitVector({ longitude: 0, latitude: 90 }),
+    );
+
+    const intersections = equator.planeIntersections(meridian);
+
+    expect(intersections).toHaveLength(2);
+    expect(intersections.map((point) =>
+      Math.abs(fromUnitVector(point).longitude),
+    ))
+      .toEqual(expect.arrayContaining([0, 180]));
+  });
+
+  it("determines whether a point lies on the finite arc", () => {
+    const arc = new GreatCircleArc(
+      toUnitVector({ longitude: 0, latitude: 0 }),
+      toUnitVector({ longitude: 90, latitude: 0 }),
+    );
+
+    expect(arc.contains(toUnitVector({ longitude: 45, latitude: 0 }))).toBe(true);
+    expect(arc.contains(toUnitVector({ longitude: 100, latitude: 0 }))).toBe(false);
+  });
+
   it("projects a point onto the finite arc", () => {
     const arc = new GreatCircleArc(
       toUnitVector({ longitude: 0, latitude: 0 }),

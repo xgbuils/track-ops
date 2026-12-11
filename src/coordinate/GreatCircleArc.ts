@@ -13,10 +13,18 @@ export class GreatCircleArc {
     this.#end = end;
   }
 
+  endpoints(): [UnitVector3, UnitVector3] {
+    return [this.#start, this.#end];
+  }
+
+  angularLength(): number {
+    return this.#start.angularDistance(this.#end);
+  }
+
   project(point: UnitVector3, angularTolerance: number): UnitVector3 | null {
     const normal = this.#start.cross(this.#end);
     const normalLength = normal.magnitude();
-    const arcAngle = this.#start.angularDistance(this.#end);
+    const arcAngle = this.angularLength();
 
     if (normalLength === 0) {
       return this.#start.dot(this.#end) > 0 ? this.#start : null;
@@ -101,7 +109,7 @@ export class GreatCircleArc {
     return Math.asin(Math.max(0, sineRatio));
   }
 
-  intersectionPoints(other: GreatCircleArc): Array<UnitVector3> {
+  planeIntersections(other: GreatCircleArc): Array<UnitVector3> {
     const firstNormal = this.#start.cross(this.#end);
     const secondNormal = other.#start.cross(other.#end);
     const firstLength = firstNormal.magnitude();
@@ -117,17 +125,14 @@ export class GreatCircleArc {
     }
 
     const candidate = UnitVector3.normalized(intersectionAxis);
-    const candidates = [
+    return [
       candidate,
-      new UnitVector3(-candidate.toPrimitive().x, -candidate.toPrimitive().y, -candidate.toPrimitive().z),
+      candidate.opposite(),
     ];
-    return candidates.filter(
-      (point) => this.#contains(point) && other.#contains(point),
-    );
   }
 
-  #contains(point: UnitVector3): boolean {
-    const arcAngle = this.#start.angularDistance(this.#end);
+  contains(point: UnitVector3): boolean {
+    const arcAngle = this.angularLength();
     if (Math.PI - arcAngle <= ARC_MEMBERSHIP_TOLERANCE) return false;
 
     const pathAngle = this.#start.angularDistance(point)

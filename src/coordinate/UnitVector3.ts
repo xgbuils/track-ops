@@ -29,6 +29,11 @@ export class UnitVector3 extends Vector3 {
     );
   }
 
+  opposite(): UnitVector3 {
+    const { x, y, z } = this.toPrimitive();
+    return new UnitVector3(-x, -y, -z);
+  }
+
   angularDistance(vector: UnitVector3): number {
     return Math.atan2(this.cross(vector).magnitude(), this.dot(vector));
   }

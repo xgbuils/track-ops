@@ -24,7 +24,11 @@ describe("OverlappedPathFinder", () => {
   );
   const areaFactory = new AreaFactory(coordinateFactory);
   const toleranceAreaFactory = new ToleranceAreaFactory(coordinateFactory);
-  const segmentFactory = new SegmentFactory(coordinateFactory);
+  const segmentFactory = new SegmentFactory(
+    EARTH_RADIUS_METERS,
+    TOLERANCE_METERS,
+    ANGLE_TOLERANCE_DEGREES,
+  );
   const listFactory = new ListFactory<Coordinate>();
   const finder = new OverlappedPathFinder(
     segmentFactory,

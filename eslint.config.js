@@ -1,6 +1,20 @@
 import eslint from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import {
+  factoryReturnAssociatedType,
+  noDirectFactoryManagedInstantiation,
+  noFactoryInstantiationInNonFactory,
+} from "./eslint-rules/factory-rules.js";
+
+const factoryPlugin = {
+  rules: {
+    "return-associated-type": factoryReturnAssociatedType,
+    "no-instantiation-in-non-factory": noFactoryInstantiationInNonFactory,
+    "no-direct-factory-managed-instantiation":
+      noDirectFactoryManagedInstantiation,
+  },
+};
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -13,8 +27,14 @@ export default tseslint.config(
   },
   {
     files: ["**/*.ts"],
+    plugins: {
+      factory: factoryPlugin,
+    },
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
+      "factory/return-associated-type": "error",
+      "factory/no-instantiation-in-non-factory": "error",
+      "factory/no-direct-factory-managed-instantiation": "error",
       "no-restricted-syntax": [
         "error",
         {
@@ -30,9 +50,15 @@ export default tseslint.config(
         },
         {
           selector:
-            ':matches(ClassDeclaration, ClassExpression)[id.name=/Factory$/] > ClassBody > MethodDefinition[kind="method"]:not([key.name=/^create/]):not([key.value=/^create/])',
+            ':matches(PropertyDefinition, MethodDefinition)[accessibility="private"]:not([kind="constructor"])',
           message:
-            'Factory classes may only define methods named "create" or beginning with "create".',
+            "Use native '#' private fields or methods instead of the 'private' keyword.",
+        },
+        {
+          selector:
+            'TSParameterProperty[accessibility="private"]',
+          message:
+            "Avoid 'private' constructor parameter properties; declare a '#' field and assign it in the constructor.",
         },
       ],
     },

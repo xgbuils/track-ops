@@ -19,7 +19,7 @@ describe("Coordinate", () => {
     expect(a.distance(b)).toBeCloseTo(111194.9, 0);
   });
 
-  it("calculates the spherical midpoint and preserves coordinate settings", () => {
+  it("calculates the spherical midpoint", () => {
     const first = new Coordinate(0, 0, EARTH_RADIUS, 10, 18);
     const second = new Coordinate(90, 0, EARTH_RADIUS, 10, 18);
 
@@ -31,8 +31,15 @@ describe("Coordinate", () => {
       midpoint.distance(second),
       6,
     );
-    expect(midpoint.getTolerance()).toBe(10);
-    expect(midpoint.getAngleTolerance()).toBe(18);
+  });
+
+  it("builds a great-circle arc between two coordinates", () => {
+    const first = new Coordinate(0, 0, EARTH_RADIUS, 10, 18);
+    const second = new Coordinate(90, 0, EARTH_RADIUS, 10, 18);
+
+    const [start, end] = first.arcWith(second).endpoints();
+
+    expect(start.angularDistance(end)).toBeCloseTo(Math.PI / 2, 12);
   });
 
   it("returns latitude and longitude tolerances in degrees", () => {

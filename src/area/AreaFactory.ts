@@ -9,7 +9,7 @@ export class AreaFactory {
     this.#coordinateFactory = coordinateFactory;
   }
 
-  create(coord1: Coordinate, coord2: Coordinate) {
+  create(coord1: Coordinate, coord2: Coordinate): Area {
     const a = coord1.toPrimitive();
     const b = coord2.toPrimitive();
     const north = Math.max(a.latitude, b.latitude);

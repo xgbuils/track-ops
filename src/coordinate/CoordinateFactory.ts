@@ -1,4 +1,6 @@
 import { Coordinate } from "./Coordinate.ts";
+import { fromUnitVector } from "./SphericalCoordinates.ts";
+import type { UnitVector3 } from "./UnitVector3.ts";
 
 export class CoordinateFactory {
   #radius: number;
@@ -19,5 +21,10 @@ export class CoordinateFactory {
       this.#tolerance,
       this.#angleTolerance,
     );
+  }
+
+  createFromUnitVector(vector: UnitVector3): Coordinate {
+    const position = fromUnitVector(vector);
+    return this.create(position.longitude, position.latitude);
   }
 }

@@ -1,15 +1,32 @@
 import type { Coordinate } from "./Coordinate.ts";
-import type { CoordinateFactory } from "./CoordinateFactory.ts";
+import { CoordinateFactory } from "./CoordinateFactory.ts";
 import { Segment } from "./Segment.ts";
 
 export class SegmentFactory {
+  #radius: number;
+  #tolerance: number;
+  #angleTolerance: number;
   #coordinateFactory: CoordinateFactory;
 
-  constructor(coordinateFactory: CoordinateFactory) {
-    this.#coordinateFactory = coordinateFactory;
+  constructor(radius: number, tolerance: number, angleTolerance: number) {
+    this.#radius = radius;
+    this.#tolerance = tolerance;
+    this.#angleTolerance = angleTolerance;
+    this.#coordinateFactory = new CoordinateFactory(
+      radius,
+      tolerance,
+      angleTolerance,
+    );
   }
 
   create(start: Coordinate, end: Coordinate): Segment {
-    return new Segment(start, end, this.#coordinateFactory);
+    return new Segment(
+      start,
+      end,
+      this.#radius,
+      this.#tolerance,
+      this.#angleTolerance,
+      this.#coordinateFactory,
+    );
   }
 }

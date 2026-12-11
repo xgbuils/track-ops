@@ -44,4 +44,15 @@ describe("UnitVector3", () => {
     expect(xAxis.angularDistance(xAxis)).toBe(0);
     expect(xAxis.angularDistance(yAxis)).toBeCloseTo(Math.PI / 2);
   });
+
+  it("returns the opposite unit vector", () => {
+    const vector = new UnitVector3(1, 0, 0);
+
+    const opposite = vector.opposite();
+
+    expect(opposite).toBeInstanceOf(UnitVector3);
+    expect(opposite.toPrimitive().x).toBeCloseTo(-1, 12);
+    expect(opposite.toPrimitive().y).toBeCloseTo(0, 12);
+    expect(opposite.toPrimitive().z).toBeCloseTo(0, 12);
+  });
 });
