@@ -5,10 +5,19 @@ import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateStep } from "../../coordinate/CoordinateStep.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import { MonotonicPath, type InnerPathCuts } from "../MonotonicPath.ts";
+import type { BoundaryCut } from "../BoundaryCut.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
+import { SegmentFactory } from "../../segment/SegmentFactory.ts";
+import { assertCut } from "./assertCut.ts";
 
 const RADIUS_METERS = 6_371_000;
 const TOLERANCE_METERS = 1;
+const ANGLE_TOLERANCE_DEGREES = 18;
+const segmentFactory = new SegmentFactory(
+  RADIUS_METERS,
+  TOLERANCE_METERS,
+  ANGLE_TOLERANCE_DEGREES,
+);
 
 function createPath(
   points: Array<[number, number]>,
@@ -67,8 +76,8 @@ describe("MonotonicPath.findPathCuts", () => {
   });
   describe("paths with two coordinates", () => {
     describe("diagonal southwest to northeast", () => {
-      const expectCutAt = (cut: { coord: Coordinate }, lon: number, lat: number) => {
-        expect(cut.coord.isEqual(coordinateFactory.create(lon, lat))).toBe(true);
+      const expectCutAt = (cut: BoundaryCut, lon: number, lat: number) => {
+        expect(cut.coord().isEqual(coordinateFactory.create(lon, lat))).toBe(true);
       };
 
       it("returns entry and exit cuts when both endpoints are outside", () => {
@@ -86,12 +95,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expectCutAt(cuts.start, 0, 0);
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expectCutAt(cuts.end, 2, 2);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
+        expectCutAt(cuts.start(), 0, 0);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expectCutAt(cuts.end(), 2, 2);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
       });
 
       it("marks the start vertex on the border and returns the exit cut", () => {
@@ -109,11 +116,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.atIndex).toBe(0);
-        expectCutAt(cuts.start, 0, 0);
-        expectCutAt(cuts.end, 2, 2);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expectCutAt(cuts.start(), 0, 0);
+        expectCutAt(cuts.end(), 2, 2);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
       });
 
       it("returns the entry cut and marks the end vertex on the border", () => {
@@ -131,11 +137,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expectCutAt(cuts.start, 0, 0);
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.end.atIndex).toBe(1);
-        expectCutAt(cuts.end, 2, 2);
+        expectCutAt(cuts.start(), 0, 0);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expectCutAt(cuts.end(), 2, 2);
       });
 
       it("returns no cuts when both endpoints are on the border", () => {
@@ -153,10 +158,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
     });
 
@@ -179,12 +184,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, horizontalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
 
       it("marks the start endpoint on the border when the end is outside", () => {
@@ -198,11 +201,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, horizontalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
 
       it("marks the end endpoint on the border when the start is outside", () => {
@@ -216,11 +218,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, horizontalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
 
       it("uses both endpoints as cuts when both lie on the border", () => {
@@ -234,10 +235,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, horizontalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
     });
 
@@ -260,12 +261,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, verticalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
       });
 
       it("marks the start endpoint on the border when the end is outside", () => {
@@ -279,11 +278,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, verticalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
       });
 
       it("marks the end endpoint on the border when the start is outside", () => {
@@ -297,11 +295,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, verticalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
 
       it("uses both endpoints as cuts when both lie on the border", () => {
@@ -315,10 +312,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, verticalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
     });
 
@@ -341,12 +338,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, diagonalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
 
       it("marks the start endpoint on the border when the end is outside", () => {
@@ -360,11 +355,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, diagonalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(0);
-        expect(cuts.end.afterIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
 
       it("marks the end endpoint on the border when the start is outside", () => {
@@ -378,11 +372,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, diagonalArea());
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
 
       it("uses both endpoints as cuts when both lie on the border", () => {
@@ -396,10 +389,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, diagonalArea());
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.atIndex).toBe(1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
     });
   });
@@ -425,10 +418,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, containingArea);
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end.atIndex).toBe(path.length - 1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(path.length - 1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
 
       it("finds a start cut when the path begins outside and ends inside the area", () => {
@@ -453,13 +446,12 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.end.atIndex).toBe(path.length - 1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
-        expect(cuts.start).toBeDefined();
-        expect(cuts.start.beforeIndex).toBe(2);
-        expect(cuts.start.afterIndex).toBe(3);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(path.length - 1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
+        expect(cuts.start()).toBeDefined();
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(2, 3);
         expect(
-          cuts.start.coord.isEqual(coordinateFactory.create(2.5, 2.5)),
+          cuts.start().coord().isEqual(coordinateFactory.create(2.5, 2.5)),
         ).toBe(true);
       });
 
@@ -485,13 +477,12 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.atIndex).toBe(0);
-        expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-        expect(cuts.end).toBeDefined();
-        expect(cuts.end.beforeIndex).toBe(3);
-        expect(cuts.end.afterIndex).toBe(4);
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+        expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+        expect(cuts.end()).toBeDefined();
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(3, 4);
         expect(
-          cuts.end.coord.isEqual(coordinateFactory.create(4.5, 4.5)),
+          cuts.end().coord().isEqual(coordinateFactory.create(4.5, 4.5)),
         ).toBe(true);
       });
 
@@ -518,18 +509,16 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start).toBeDefined();
-        expect(cuts.start.beforeIndex).toBe(1);
-        expect(cuts.start.afterIndex).toBe(2);
+        expect(cuts.start()).toBeDefined();
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(1, 2);
         expect(
-          cuts.start.coord.isEqual(coordinateFactory.create(1.5, 1.5)),
+          cuts.start().coord().isEqual(coordinateFactory.create(1.5, 1.5)),
         ).toBe(true);
 
-        expect(cuts.end).toBeDefined();
-        expect(cuts.end.beforeIndex).toBe(4);
-        expect(cuts.end.afterIndex).toBe(5);
+        expect(cuts.end()).toBeDefined();
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(4, 5);
         expect(
-          cuts.end.coord.isEqual(coordinateFactory.create(4.5, 4.5)),
+          cuts.end().coord().isEqual(coordinateFactory.create(4.5, 4.5)),
         ).toBe(true);
       });
 
@@ -553,12 +542,12 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.atIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(2, 2))).toBe(
+        assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(2, 2))).toBe(
           true,
         );
-        expect(cuts.end.atIndex).toBe(path.length - 1);
-        expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(path.length - 1);
+        expect(cuts.end().coord().isEqual(path.last())).toBe(true);
       });
     });
 
@@ -579,12 +568,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(2);
-        expect(cuts.end.afterIndex).toBe(3);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(2, 3);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
     });
 
@@ -605,12 +592,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 0))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(2);
-        expect(cuts.end.afterIndex).toBe(3);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(2, 3);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
       });
     });
 
@@ -631,12 +616,10 @@ describe("MonotonicPath.findPathCuts", () => {
 
         const cuts = getPathCuts(path, area);
 
-        expect(cuts.start.beforeIndex).toBe(0);
-        expect(cuts.start.afterIndex).toBe(1);
-        expect(cuts.start.coord.isEqual(coordinateFactory.create(0, 2))).toBe(true);
-        expect(cuts.end.beforeIndex).toBe(2);
-        expect(cuts.end.afterIndex).toBe(3);
-        expect(cuts.end.coord.isEqual(coordinateFactory.create(2, 0))).toBe(true);
+        assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(0, 1);
+        expect(cuts.start().coord().isEqual(coordinateFactory.create(0, 2))).toBe(true);
+        assertCut(cuts.end(), path, segmentFactory).toBeBetweenIndices(2, 3);
+        expect(cuts.end().coord().isEqual(coordinateFactory.create(2, 0))).toBe(true);
       });
     });
   });
@@ -676,11 +659,11 @@ describe("MonotonicPath.findPathCuts", () => {
 
       const cuts = getPathCuts(path, area);
 
-      expect(cuts.start).toBeDefined();
-      expect(cuts.start.atIndex).toBe(1);
-      expect(cuts.start.coord.isEqual(nearBorderCoord)).toBe(true);
-      expect(cuts.end.atIndex).toBe(path.length - 1);
-      expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+      expect(cuts.start()).toBeDefined();
+      assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(1);
+      expect(cuts.start().coord().isEqual(nearBorderCoord)).toBe(true);
+      assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(path.length - 1);
+      expect(cuts.end().coord().isEqual(path.last())).toBe(true);
     });
 
     it("interpolates instead of recording atIndex when the offset exceeds tolerance", () => {
@@ -704,10 +687,8 @@ describe("MonotonicPath.findPathCuts", () => {
 
       const cuts = getPathCuts(path, area);
 
-      expect(cuts.start).toBeDefined();
-      expect(cuts.start.atIndex).toBeUndefined();
-      expect(cuts.start.beforeIndex).toBe(1);
-      expect(cuts.start.afterIndex).toBe(2);
+      expect(cuts.start()).toBeDefined();
+      assertCut(cuts.start(), path, segmentFactory).toBeBetweenIndices(1, 2);
     });
 
     it("uses the path endpoints when the path lies inside the area within tolerance", () => {
@@ -730,10 +711,10 @@ describe("MonotonicPath.findPathCuts", () => {
       // Since (1.99999, 2) is within tolerance of the border, area.includes(first) is true.
       const cuts = getPathCuts(path, area);
 
-      expect(cuts.start.atIndex).toBe(0);
-      expect(cuts.start.coord.isEqual(path.first())).toBe(true);
-      expect(cuts.end.atIndex).toBe(path.length - 1);
-      expect(cuts.end.coord.isEqual(path.last())).toBe(true);
+      assertCut(cuts.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+      expect(cuts.start().coord().isEqual(path.first())).toBe(true);
+      assertCut(cuts.end(), path, segmentFactory).toBeExactlyAtIndex(path.length - 1);
+      expect(cuts.end().coord().isEqual(path.last())).toBe(true);
     });
   });
 });

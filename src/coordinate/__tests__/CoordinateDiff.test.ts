@@ -19,13 +19,6 @@ describe("CoordinateDiff", () => {
 
     expect(step.isEqual(diff.toStep())).toBe(true);
     expect(step.isFirstQuadrantStep()).toBe(false);
-    expect(step.isMotionless()).toBe(false);
-  });
-
-  it("converts zero differences into a motionless step", () => {
-    const step = new CoordinateDiff(0, 0).toStep();
-
-    expect(step.isMotionless()).toBe(true);
   });
 
 });

@@ -21,7 +21,7 @@ export class CoordinateStep {
   }
 
   isParallel(step: CoordinateStep) {
-    if (this.isMotionless() || step.isMotionless()) {
+    if (this.#isMotionless() || step.#isMotionless()) {
       return false;
     }
 
@@ -34,7 +34,7 @@ export class CoordinateStep {
     return isFirstQuadrant(this.#longitude, this.#latitude);
   }
 
-  isMotionless(): boolean {
+  #isMotionless(): boolean {
     return this.#latitude === 0 && this.#longitude === 0;
   }
 
@@ -49,19 +49,4 @@ export class CoordinateStep {
     )
   }
 
-  toPrimitive() {
-    return {
-      longitude: this.#longitude,
-      latitude: this.#latitude,
-    };
-  }
-
-  add(step: CoordinateStep) {
-    const longitude = this.#longitude + step.#longitude;
-    const latitude = this.#latitude + step.#latitude;
-    return new CoordinateStep(
-      Math.sign(longitude) as StepValue,
-      Math.sign(latitude) as StepValue
-    )
-  }
 }

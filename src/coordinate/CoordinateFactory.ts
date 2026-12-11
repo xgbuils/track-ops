@@ -1,6 +1,6 @@
 import { Coordinate } from "./Coordinate.ts";
-import { fromUnitVector } from "./SphericalCoordinates.ts";
-import type { UnitVector3 } from "./UnitVector3.ts";
+import { fromUnitVector } from "../spheric-geometry/SphericalCoordinates.ts";
+import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 
 export class CoordinateFactory {
   #radius: number;

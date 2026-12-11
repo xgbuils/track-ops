@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CoordinateFactory } from "../CoordinateFactory.ts";
+import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import type { Segment } from "../Segment.ts";
 import { SegmentFactory } from "../SegmentFactory.ts";
 

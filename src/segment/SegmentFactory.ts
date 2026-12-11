@@ -1,5 +1,5 @@
-import type { Coordinate } from "./Coordinate.ts";
-import { CoordinateFactory } from "./CoordinateFactory.ts";
+import type { Coordinate } from "../coordinate/Coordinate.ts";
+import { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
 import { Segment } from "./Segment.ts";
 
 export class SegmentFactory {

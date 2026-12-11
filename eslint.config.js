@@ -4,6 +4,7 @@ import tseslint from "typescript-eslint";
 import {
   factoryReturnAssociatedType,
   noDirectFactoryManagedInstantiation,
+  noFactoryMethodArgument,
   noFactoryInstantiationInNonFactory,
 } from "./eslint-rules/factory-rules.js";
 
@@ -13,6 +14,7 @@ const factoryPlugin = {
     "no-instantiation-in-non-factory": noFactoryInstantiationInNonFactory,
     "no-direct-factory-managed-instantiation":
       noDirectFactoryManagedInstantiation,
+    "no-factory-method-argument": noFactoryMethodArgument,
   },
 };
 
@@ -35,6 +37,7 @@ export default tseslint.config(
       "factory/return-associated-type": "error",
       "factory/no-instantiation-in-non-factory": "error",
       "factory/no-direct-factory-managed-instantiation": "error",
+      "factory/no-factory-method-argument": "error",
       "no-restricted-syntax": [
         "error",
         {

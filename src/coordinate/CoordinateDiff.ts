@@ -22,10 +22,10 @@ export class CoordinateDiff {
     )
   }
 
-  toPrimitive(): { longitude: number; latitude: number } {
-    return {
-      longitude: this.#longitudeDiff,
-      latitude: this.#latitudeDiff,
-    };
+  toSign() {
+    if (this.#longitudeDiff !== 0) {
+      return Math.sign(this.#longitudeDiff) as StepValue;
+    }
+    return Math.sign(this.#latitudeDiff) as StepValue;
   }
 }

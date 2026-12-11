@@ -4,18 +4,11 @@ import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import type { List } from "../list/List.ts";
 import { ReversedList } from "../list/ReversedList.ts";
+import { BoundaryCut } from "./BoundaryCut.ts";
+import { InnerPathCuts } from "./InnerPathCuts.ts";
 
-export interface BoundaryCut {
-  beforeIndex?: number;
-  afterIndex?: number;
-  atIndex?: number;
-  coord: Coordinate;
-}
-
-export interface InnerPathCuts {
-  start: BoundaryCut;
-  end: BoundaryCut;
-}
+export { BoundaryCut } from "./BoundaryCut.ts";
+export { InnerPathCuts } from "./InnerPathCuts.ts";
 
 type CutCandidate =
   | { kind: "insideVertex"; index: number }
@@ -143,10 +136,10 @@ export class MonotonicPath {
         || afterCoord.distance(coord) < beforeCoord.distance(coord)
       );
       const index = snapToAfter ? afterIndex : beforeIndex;
-      return { atIndex: index, coord: this.#coords.get(index) };
+      return BoundaryCut.atIndex(index, this.#coords.get(index));
     }
 
-    return { beforeIndex, afterIndex, coord };
+    return BoundaryCut.between(beforeIndex, afterIndex, coord);
   }
 
   #cutsOnSegment(
@@ -160,10 +153,10 @@ export class MonotonicPath {
     );
     if (clipped === null) return null;
 
-    return {
-      start: this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.start),
-      end: this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.end),
-    };
+    return new InnerPathCuts(
+      this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.start),
+      this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.end),
+    );
   }
 
   #cutsFromInsideIndex(area: Area, insideIndex: number): InnerPathCuts {
@@ -172,32 +165,28 @@ export class MonotonicPath {
     let end: BoundaryCut;
 
     if (insideIndex === 0 || area.includes(this.#coords.get(0))) {
-      start = { atIndex: 0, coord: this.#coords.get(0) };
+      start = BoundaryCut.atIndex(0, this.#coords.get(0));
     } else {
       const startBoundary = this.#findBoundaryIndices(area, insideIndex, 0);
       const beforeIndex = startBoundary.outsideIndex;
       const afterIndex = startBoundary.insideIndex;
       const cuts = this.#cutsOnSegment(area, beforeIndex, afterIndex);
-      start = cuts?.start ?? {
-        atIndex: afterIndex,
-        coord: this.#coords.get(afterIndex),
-      };
+      start = cuts?.start()
+        ?? BoundaryCut.atIndex(afterIndex, this.#coords.get(afterIndex));
     }
 
     if (insideIndex === lastIndex || area.includes(this.#coords.get(lastIndex))) {
-      end = { atIndex: lastIndex, coord: this.#coords.get(lastIndex) };
+      end = BoundaryCut.atIndex(lastIndex, this.#coords.get(lastIndex));
     } else {
       const endBoundary = this.#findBoundaryIndices(area, insideIndex, lastIndex);
       const beforeIndex = endBoundary.insideIndex;
       const afterIndex = endBoundary.outsideIndex;
       const cuts = this.#cutsOnSegment(area, beforeIndex, afterIndex);
-      end = cuts?.end ?? {
-        atIndex: beforeIndex,
-        coord: this.#coords.get(beforeIndex),
-      };
+      end = cuts?.end()
+        ?? BoundaryCut.atIndex(beforeIndex, this.#coords.get(beforeIndex));
     }
 
-    return { start, end };
+    return new InnerPathCuts(start, end);
   }
 
   /**

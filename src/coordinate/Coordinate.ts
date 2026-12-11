@@ -1,14 +1,12 @@
 import { CoordinateDiff } from "./CoordinateDiff.ts";
-import type { Segment } from "./Segment.ts";
-import { GreatCircleArc } from "./GreatCircleArc.ts";
+import type { Segment } from "../segment/Segment.ts";
+import { Angle } from "../spheric-geometry/Angle.ts";
+import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
 import {
-  destination,
   fromUnitVector,
+  longitudeSpanForAngularDistance,
   toUnitVector,
-} from "./SphericalCoordinates.ts";
-
-const DEG_TO_RAD = Math.PI / 180;
-const RAD_TO_DEG = 180 / Math.PI;
+} from "../spheric-geometry/SphericalCoordinates.ts";
 
 export class Coordinate {
   #longitude: number;
@@ -33,16 +31,15 @@ export class Coordinate {
 
   angularTolerance(): { longitude: number; latitude: number } {
     const angularToleranceRadians = this.#tolerance / this.#radius;
-    const latitudeTolerance = angularToleranceRadians * RAD_TO_DEG;
-    const longitudeRatio = Math.sin(angularToleranceRadians)
-      / Math.cos(this.#latitude * DEG_TO_RAD);
-    const longitudeTolerance = longitudeRatio >= 1
-      ? 180
-      : Math.asin(longitudeRatio) * RAD_TO_DEG;
 
     return {
-      longitude: longitudeTolerance,
-      latitude: latitudeTolerance,
+      latitude: Angle.toDegrees(angularToleranceRadians),
+      longitude: Angle.toDegrees(
+        longitudeSpanForAngularDistance(
+          this.#latitude,
+          angularToleranceRadians,
+        ),
+      ),
     };
   }
 
@@ -65,20 +62,6 @@ export class Coordinate {
       toUnitVector(this.toPrimitive()),
       toUnitVector(coord.toPrimitive()),
     );
-  }
-
-  toPointWithDistance(coord: Coordinate, distance: number): Coordinate {
-    if (this.isEqual(coord)) {
-      throw new RangeError("Cannot determine a direction from equal coordinates.");
-    }
-
-    const position = destination(
-      this.toPrimitive(),
-      coord.toPrimitive(),
-      distance,
-      this.#radius,
-    );
-    return this.#coordinateAt(position.longitude, position.latitude);
   }
 
   projectToSegment(segment: Segment): Coordinate | null {

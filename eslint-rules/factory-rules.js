@@ -208,3 +208,42 @@ export const noDirectFactoryManagedInstantiation = {
     };
   },
 };
+
+export const noFactoryMethodArgument = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Method arguments must not be Factory types.",
+    },
+    messages: {
+      factoryArgument:
+        "Method argument '{{name}}' must not be of type '{{typeName}}'. Pass it through the constructor instead.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      MethodDefinition(node) {
+        if (node.kind === "constructor") return;
+
+        for (const param of node.value.params) {
+          const typeNode = param.typeAnnotation?.typeAnnotation;
+          if (
+            typeNode?.type === "TSTypeReference"
+            && typeNode.typeName?.type === "Identifier"
+            && typeNode.typeName.name.endsWith("Factory")
+          ) {
+            context.report({
+              node: param,
+              messageId: "factoryArgument",
+              data: {
+                name: param.name ?? "argument",
+                typeName: typeNode.typeName.name,
+              },
+            });
+          }
+        }
+      },
+    };
+  },
+};

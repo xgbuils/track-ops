@@ -1,14 +1,13 @@
-import type { Coordinate } from "./Coordinate.ts";
-import type { CoordinateFactory } from "./CoordinateFactory.ts";
-import { ArcSpan } from "./ArcSpan.ts";
-import type { GreatCircleArc } from "./GreatCircleArc.ts";
-import { geographicDelta } from "./SphericalCoordinates.ts";
-import { ToleranceCorridor } from "./ToleranceCorridor.ts";
-import type { UnitVector3 } from "./UnitVector3.ts";
+import type { Coordinate } from "../coordinate/Coordinate.ts";
+import type { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
+import { Angle } from "../spheric-geometry/Angle.ts";
+import { ArcSpan } from "../spheric-geometry/ArcSpan.ts";
+import type { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
+import { geographicDelta } from "../spheric-geometry/SphericalCoordinates.ts";
+import { ToleranceCorridor } from "../spheric-geometry/ToleranceCorridor.ts";
+import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 
 type Point = { longitude: number; latitude: number };
-
-const RAD_TO_DEG = 180 / Math.PI;
 
 function shouldReverse(start: Point, end: Point): boolean {
   const delta =
@@ -59,11 +58,7 @@ export class Segment {
     return this.#start.isEqual(this.#end);
   }
 
-  isWithinAngleTolerance(other: Segment): boolean {
-    return this.#angleWith(other) <= this.#allowedAngleWith(other);
-  }
-
-  project(coordinate: Coordinate): Coordinate | null {
+  #project(coordinate: Coordinate): Coordinate | null {
     if (this.isDegenerated()) {
       return this.#start;
     }
@@ -82,7 +77,7 @@ export class Segment {
 
     const firstArc = this.#arc();
     const secondArc = other.#arc();
-    if (firstArc.angleTo(secondArc) * RAD_TO_DEG > this.#allowedAngleWith(other)) {
+    if (Angle.toDegrees(firstArc.angleTo(secondArc)) > this.#allowedAngleWith(other)) {
       return this.#pointIntersection(other, firstArc, secondArc);
     }
 
@@ -138,7 +133,7 @@ export class Segment {
   #degenerateIntersection(other: Segment): Segment | null {
     const point = this.isDegenerated() ? this.#start : other.#start;
     const target = this.isDegenerated() ? other : this;
-    const projection = target.project(point);
+    const projection = target.#project(point);
     if (projection === null || !point.isEqual(projection)) return null;
 
     const contact = point.midpointWith(projection);
@@ -155,12 +150,12 @@ export class Segment {
       return firstEndpoint.midpointWith(secondEndpoint);
     }
 
-    const firstProjection = secondSegment.project(firstEndpoint);
+    const firstProjection = secondSegment.#project(firstEndpoint);
     if (firstProjection !== null && firstEndpoint.isEqual(firstProjection)) {
       return firstEndpoint.midpointWith(firstProjection);
     }
 
-    const secondProjection = firstSegment.project(secondEndpoint);
+    const secondProjection = firstSegment.#project(secondEndpoint);
     if (secondProjection !== null && secondEndpoint.isEqual(secondProjection)) {
       return secondEndpoint.midpointWith(secondProjection);
     }
@@ -249,13 +244,7 @@ export class Segment {
     return this.#coordinateFactory.createFromUnitVector(crossing);
   }
 
-  #angleWith(other: Segment): number {
-    return this.#arc().angleTo(other.#arc()) * RAD_TO_DEG;
-  }
-
   #allowedAngleWith(other: Segment): number {
     return Math.min(this.#angleTolerance, other.#angleTolerance);
   }
-
-
 }

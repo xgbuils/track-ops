@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CoordinateFactory } from "../CoordinateFactory.ts";
+import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import type { Segment } from "../Segment.ts";
 import { SegmentFactory } from "../SegmentFactory.ts";
 
@@ -343,8 +343,6 @@ describe("Segment.intersection", () => {
     const first = createSegment(0, 0, 1, 0);
     const second = createSegment(2, 0.000001, 3, 0.000001);
 
-    const [secondStart] = second.toPrimitive();
-    expect(first.project(factory.create(secondStart.longitude, secondStart.latitude))).toBeNull();
     expect(first.intersection(second)).toBeNull();
   });
 

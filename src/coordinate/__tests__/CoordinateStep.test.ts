@@ -31,27 +31,10 @@ describe("CoordinateStep", () => {
     expect(new CoordinateStep(-1, 1).isFirstQuadrantStep()).toBe(false);
   });
 
-  it("detects a motionless step (0, 0)", () => {
-    expect(new CoordinateStep(0, 0).isMotionless()).toBe(true);
-    expect(new CoordinateStep(1, 0).isMotionless()).toBe(false);
-    expect(new CoordinateStep(0, -1).isMotionless()).toBe(false);
-  });
-
   it("reverses step direction via toReversed", () => {
     const step = new CoordinateStep(1, -1);
     const reversed = step.toReversed();
 
     expect(reversed.isEqual(new CoordinateStep(-1, 1))).toBe(true);
-  });
-
-  it("adds two steps clamping each axis sign to StepValue", () => {
-    const a = new CoordinateStep(1, 0);
-    const b = new CoordinateStep(1, -1);
-    const sum = a.add(b);
-
-    expect(sum.isEqual(new CoordinateStep(1, -1))).toBe(true);
-
-    const cancelled = new CoordinateStep(1, 1).add(new CoordinateStep(-1, -1));
-    expect(cancelled.isMotionless()).toBe(true);
   });
 });

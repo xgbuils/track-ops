@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CoordinateFactory } from "../CoordinateFactory.ts";
-import { toUnitVector } from "../SphericalCoordinates.ts";
+import { toUnitVector } from "../../spheric-geometry/SphericalCoordinates.ts";
 
 describe("CoordinateFactory", () => {
   it("creates coordinates configured with the factory radius and tolerance", () => {

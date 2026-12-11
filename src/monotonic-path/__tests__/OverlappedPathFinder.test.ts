@@ -3,7 +3,7 @@ import { AreaFactory } from "../../area/AreaFactory.ts";
 import { ToleranceAreaFactory } from "../../area/ToleranceAreaFactory.ts";
 import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
-import { SegmentFactory } from "../../coordinate/SegmentFactory.ts";
+import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import type { MonotonicPath } from "../MonotonicPath.ts";
 import { MonotonicPathBuilder } from "../MonotonicPathBuilder.ts";
@@ -105,12 +105,12 @@ describe("OverlappedPathFinder", () => {
           const pathB = createPath(points);
           const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-          assertCut(cutsA.start).toBeExactlyAtIndex(0);
-          assertCut(cutsA.end).toBeExactlyAtIndex(1);
-          assertCut(cutsB.start).toBeExactlyAtIndex(0);
-          assertCut(cutsB.end).toBeExactlyAtIndex(1);
-          assertCut(cutsA.start).toHaveEqualCoord(pathA.first());
-          assertCut(cutsA.end).toHaveEqualCoord(pathA.last());
+          assertCut(cutsA.start(), pathA, segmentFactory).toBeExactlyAtIndex(0);
+          assertCut(cutsA.end(), pathA, segmentFactory).toBeExactlyAtIndex(1);
+          assertCut(cutsB.start(), pathB, segmentFactory).toBeExactlyAtIndex(0);
+          assertCut(cutsB.end(), pathB, segmentFactory).toBeExactlyAtIndex(1);
+          assertCut(cutsA.start(), pathA, segmentFactory).toHaveEqualCoord(pathA.first());
+          assertCut(cutsA.end(), pathA, segmentFactory).toHaveEqualCoord(pathA.last());
         },
       );
 
@@ -125,12 +125,12 @@ describe("OverlappedPathFinder", () => {
         ]);
         const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        assertCut(cutsA.start).toBeExactlyAtIndex(0);
-        assertCut(cutsA.end).toBeExactlyAtIndex(1);
-        assertCut(cutsB.start).toBeBetweenIndices(0, 1);
-        assertCut(cutsB.end).toBeBetweenIndices(0, 1);
-        assertCut(cutsA.start).toHaveEqualCoord(cutsB.start);
-        assertCut(cutsA.end).toHaveEqualCoord(cutsB.end);
+        assertCut(cutsA.start(), pathA, segmentFactory).toBeExactlyAtIndex(0);
+        assertCut(cutsA.end(), pathA, segmentFactory).toBeExactlyAtIndex(1);
+        assertCut(cutsB.start(), pathB, segmentFactory).toBeBetweenIndices(0, 1);
+        assertCut(cutsB.end(), pathB, segmentFactory).toBeBetweenIndices(0, 1);
+        assertCut(cutsA.start(), pathA, segmentFactory).toHaveEqualCoord(cutsB.start());
+        assertCut(cutsA.end(), pathA, segmentFactory).toHaveEqualCoord(cutsB.end());
       });
 
       it("finds a partial overlap whose boundaries are vertices of opposite paths", () => {
@@ -144,22 +144,21 @@ describe("OverlappedPathFinder", () => {
         ]);
         const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        assertCut(cutsA.start).toBeBetweenIndices(0, 1);
-        assertCut(cutsA.end).toBeExactlyAtIndex(1);
-        assertCut(cutsB.start).toBeExactlyAtIndex(0);
-        assertCut(cutsB.end).toBeBetweenIndices(0, 1);
-        assertCut(cutsA.start).toHaveEqualCoord(pathB.first());
-        assertCut(cutsB.start).toHaveEqualCoord(pathB.first());
-        assertCut(cutsA.end).toHaveEqualCoord(pathA.last());
-        assertCut(cutsB.end).toHaveEqualCoord(pathA.last());
+        assertCut(cutsA.start(), pathA, segmentFactory).toBeBetweenIndices(0, 1);
+        assertCut(cutsA.end(), pathA, segmentFactory).toBeExactlyAtIndex(1);
+        assertCut(cutsB.start(), pathB, segmentFactory).toBeExactlyAtIndex(0);
+        assertCut(cutsB.end(), pathB, segmentFactory).toBeBetweenIndices(0, 1);
+        assertCut(cutsA.start(), pathA, segmentFactory).toHaveEqualCoord(pathB.first());
+        assertCut(cutsB.start(), pathB, segmentFactory).toHaveEqualCoord(pathB.first());
+        assertCut(cutsA.end(), pathA, segmentFactory).toHaveEqualCoord(pathA.last());
+        assertCut(cutsB.end(), pathB, segmentFactory).toHaveEqualCoord(pathA.last());
       });
     });
 
     describe("point contacts and crossings", () => {
-      it("returns a degenerate overlap when both paths pass through the single shared box point", () => {
+      it("does not count a degenerate box point as an overlap", () => {
         const pathA = createPath([[0, 0], [0.001, 0.001]]);
         const pathB = createPath([[0.001, 0.001], [0.002, 0.002]]);
-        const sharedBoxPoint = coordinateFactory.create(0.001, 0.001);
         const boxOverlap = pathA.getArea().getOverlap(pathB.getArea());
 
         expect(boxOverlap?.toPrimitive()).toEqual({
@@ -169,11 +168,7 @@ describe("OverlappedPathFinder", () => {
           west: 0.001,
         });
 
-        const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
-        assertCut(cutsA.start).toHaveEqualCoord(sharedBoxPoint);
-        assertCut(cutsA.end).toHaveEqualCoord(sharedBoxPoint);
-        assertCut(cutsB.start).toHaveEqualCoord(sharedBoxPoint);
-        assertCut(cutsB.end).toHaveEqualCoord(sharedBoxPoint);
+        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
       });
 
       it("returns no cuts when the paths' boxes touch at a corner that one path misses", () => {
@@ -190,27 +185,24 @@ describe("OverlappedPathFinder", () => {
         expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
       });
 
-      it("finds an endpoint-to-endpoint contact as a degenerate overlap", () => {
+      it("does not count an endpoint-to-endpoint contact as an overlap", () => {
         const pathA = createPath([[0, 0], [0.001, 0]]);
         const pathB = createPath([[0.001, 0], [0.002, 0]]);
-        const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        assertCut(cutsA.start).toBeExactlyAtIndex(1);
-        assertCut(cutsA.end).toBeExactlyAtIndex(1);
-        assertCut(cutsB.start).toBeExactlyAtIndex(0);
-        assertCut(cutsB.end).toBeExactlyAtIndex(0);
-        assertCut(cutsA.start).toHaveEqualCoord(cutsB.start);
+        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
       });
 
       it("orders each overlap according to its path when paths run in opposite directions", () => {
         const pathA = createPath([[0, 0], [0.001, 0]]);
         const pathB = createPath([[0.001, 0], [0, 0]]);
-        const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
+        const normalizedA = pathA.normalize();
+        const normalizedB = pathB.normalize();
+        const [cutsA, cutsB] = getSingleOverlap(normalizedA, normalizedB);
 
-        assertCut(cutsA.start).toHaveEqualCoord(pathA.first());
-        assertCut(cutsA.end).toHaveEqualCoord(pathA.last());
-        assertCut(cutsB.start).toHaveEqualCoord(pathB.first());
-        assertCut(cutsB.end).toHaveEqualCoord(pathB.last());
+        assertCut(cutsA.start(), pathA, segmentFactory).toHaveEqualCoord(normalizedA.first());
+        assertCut(cutsA.end(), pathA, segmentFactory).toHaveEqualCoord(normalizedA.last());
+        assertCut(cutsB.start(), pathB, segmentFactory).toHaveEqualCoord(normalizedB.first());
+        assertCut(cutsB.end(), pathB, segmentFactory).toHaveEqualCoord(normalizedB.last());
       });
 
       it.each([
@@ -282,18 +274,15 @@ describe("OverlappedPathFinder", () => {
           shallowDiagonalPath,
         );
 
-        expect(cutsA.start.coord.isEqual(cutsA.end.coord)).toBe(false);
-        expect(cutsB.start.coord.isEqual(cutsB.end.coord)).toBe(false);
+        expect(cutsA.start().coord().isEqual(cutsA.end().coord())).toBe(false);
+        expect(cutsB.start().coord().isEqual(cutsB.end().coord())).toBe(false);
       });
 
-      it("treats endpoint gaps below tolerance as a point overlap", () => {
+      it("does not treat endpoint gaps below tolerance as overlaps", () => {
         const pathA = createPath([[-0.001, 0], [0, 0]]);
         const pathB = createPath([[oneMeterAtEquator / 2, 0], [0.001, 0]]);
-        const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        expect(cutsA.start.coord.isEqual(cutsA.end.coord)).toBe(true);
-        expect(cutsB.start.coord.isEqual(cutsB.end.coord)).toBe(true);
-        expect(cutsA.start.coord.isEqual(cutsB.start.coord)).toBe(true);
+        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
       });
 
       it("does not treat an endpoint gap at or above tolerance as contact", () => {
@@ -319,14 +308,14 @@ describe("OverlappedPathFinder", () => {
         ]);
         const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        expect(cutsA.start.coord).toBe(pathA.first());
-        expect(cutsA.end.coord).toBe(pathA.last());
-        expect(cutsB.start.coord).toBe(pathB.first());
-        expect(cutsB.end.coord).toBe(pathB.last());
-        assertCut(cutsA.start).toHaveEqualCoord(cutsB.start);
-        assertCut(cutsA.end).toHaveEqualCoord(cutsB.end);
-        expect(cutsA.start.coord.isEqual(cutsA.end.coord)).toBe(false);
-        expect(cutsB.start.coord.isEqual(cutsB.end.coord)).toBe(false);
+        expect(cutsA.start().coord()).toBe(pathA.first());
+        expect(cutsA.end().coord()).toBe(pathA.last());
+        expect(cutsB.start().coord()).toBe(pathB.first());
+        expect(cutsB.end().coord()).toBe(pathB.last());
+        assertCut(cutsA.start(), pathA, segmentFactory).toHaveEqualCoord(cutsB.start());
+        assertCut(cutsA.end(), pathA, segmentFactory).toHaveEqualCoord(cutsB.end());
+        expect(cutsA.start().coord().isEqual(cutsA.end().coord())).toBe(false);
+        expect(cutsB.start().coord().isEqual(cutsB.end().coord())).toBe(false);
       });
 
       it("finds a short overlap for a shallow crossing within angle tolerance", () => {
@@ -336,14 +325,14 @@ describe("OverlappedPathFinder", () => {
         const pathB = createPath([[0, 0.002], [0.02, 0.018]]);
         const [cutsA, cutsB] = getSingleOverlap(pathA, pathB);
 
-        const overlapLengthA = cutsA.start.coord.distance(cutsA.end.coord);
-        const overlapLengthB = cutsB.start.coord.distance(cutsB.end.coord);
+        const overlapLengthA = cutsA.start().coord().distance(cutsA.end().coord());
+        const overlapLengthB = cutsB.start().coord().distance(cutsB.end().coord());
         expect(overlapLengthA).toBeGreaterThan(MIN_OVERLAP_LENGTH_IN_METERS);
         expect(overlapLengthA).toBeLessThan(MAX_OVERLAP_LENGTH_IN_METERS);
         expect(overlapLengthB).toBeGreaterThan(MIN_OVERLAP_LENGTH_IN_METERS);
         expect(overlapLengthB).toBeLessThan(MAX_OVERLAP_LENGTH_IN_METERS);
-        expect(cutsA.start.coord.isEqual(cutsA.end.coord)).toBe(false);
-        expect(cutsB.start.coord.isEqual(cutsB.end.coord)).toBe(false);
+        expect(cutsA.start().coord().isEqual(cutsA.end().coord())).toBe(false);
+        expect(cutsB.start().coord().isEqual(cutsB.end().coord())).toBe(false);
       });
 
       it("does not treat a crossing rotated beyond the 18-degree tolerance as an overlap", () => {
@@ -384,15 +373,15 @@ describe("OverlappedPathFinder", () => {
     expect(result).toHaveLength(1);
     const [[cuts1, cuts2]] = result;
 
-    assertCut(cuts1.start).toBeBetweenIndices(0, 1);
-    assertCut(cuts1.start).toHaveEqualCoord(coordinateFactory.create(1, 0));
-    assertCut(cuts1.end).toBeExactlyAtIndex(1);
-    assertCut(cuts1.end).toHaveEqualCoord(coordinateFactory.create(2, 0));
+    assertCut(cuts1.start(), path1, segmentFactory).toBeBetweenIndices(0, 1);
+    assertCut(cuts1.start(), path1, segmentFactory).toHaveEqualCoord(coordinateFactory.create(1, 0));
+    assertCut(cuts1.end(), path1, segmentFactory).toBeExactlyAtIndex(1);
+    assertCut(cuts1.end(), path1, segmentFactory).toHaveEqualCoord(coordinateFactory.create(2, 0));
 
-    assertCut(cuts2.start).toBeExactlyAtIndex(0);
-    assertCut(cuts2.start).toHaveEqualCoord(coordinateFactory.create(1, 0));
-    assertCut(cuts2.end).toBeBetweenIndices(0, 1);
-    assertCut(cuts2.end).toHaveEqualCoord(coordinateFactory.create(2, 0));
+    assertCut(cuts2.start(), path2, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts2.start(), path2, segmentFactory).toHaveEqualCoord(coordinateFactory.create(1, 0));
+    assertCut(cuts2.end(), path2, segmentFactory).toBeBetweenIndices(0, 1);
+    assertCut(cuts2.end(), path2, segmentFactory).toHaveEqualCoord(coordinateFactory.create(2, 0));
   });
 
   it("does not treat multi-segment paths touching only at their shared start at 90 degrees as overlapping", () => {
@@ -419,15 +408,15 @@ describe("OverlappedPathFinder", () => {
 
     const [[cuts1, cuts2]] = finder.findOverlappingPathCuts(path, path);
 
-    assertCut(cuts1.start).toBeExactlyAtIndex(0);
-    assertCut(cuts1.start).toHaveEqualCoord(path.first());
-    assertCut(cuts1.end).toBeExactlyAtIndex(2);
-    assertCut(cuts1.end).toHaveEqualCoord(path.last());
+    assertCut(cuts1.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts1.start(), path, segmentFactory).toHaveEqualCoord(path.first());
+    assertCut(cuts1.end(), path, segmentFactory).toBeExactlyAtIndex(2);
+    assertCut(cuts1.end(), path, segmentFactory).toHaveEqualCoord(path.last());
 
-    assertCut(cuts2.start).toBeExactlyAtIndex(0);
-    assertCut(cuts2.start).toHaveEqualCoord(path.first());
-    assertCut(cuts2.end).toBeExactlyAtIndex(2);
-    assertCut(cuts2.end).toHaveEqualCoord(path.last());
+    assertCut(cuts2.start(), path, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts2.start(), path, segmentFactory).toHaveEqualCoord(path.first());
+    assertCut(cuts2.end(), path, segmentFactory).toBeExactlyAtIndex(2);
+    assertCut(cuts2.end(), path, segmentFactory).toHaveEqualCoord(path.last());
   });
 
   it("returns an empty array when path bounding areas do not overlap", () => {
@@ -464,15 +453,15 @@ describe("OverlappedPathFinder", () => {
     expect(result).toHaveLength(1);
     const [[cuts1, cuts2]] = result;
 
-    assertCut(cuts1.start).toBeExactlyAtIndex(1);
-    assertCut(cuts1.start).toHaveEqualCoord(coordinateFactory.create(2, 2));
-    assertCut(cuts1.end).toBeExactlyAtIndex(3);
-    assertCut(cuts1.end).toHaveEqualCoord(coordinateFactory.create(6, 6));
+    assertCut(cuts1.start(), path1, segmentFactory).toBeExactlyAtIndex(1);
+    assertCut(cuts1.start(), path1, segmentFactory).toHaveEqualCoord(coordinateFactory.create(2, 2));
+    assertCut(cuts1.end(), path1, segmentFactory).toBeExactlyAtIndex(3);
+    assertCut(cuts1.end(), path1, segmentFactory).toHaveEqualCoord(coordinateFactory.create(6, 6));
 
-    assertCut(cuts2.start).toBeExactlyAtIndex(0);
-    assertCut(cuts2.start).toHaveEqualCoord(coordinateFactory.create(2, 2));
-    assertCut(cuts2.end).toBeExactlyAtIndex(2);
-    assertCut(cuts2.end).toHaveEqualCoord(coordinateFactory.create(6, 6));
+    assertCut(cuts2.start(), path2, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts2.start(), path2, segmentFactory).toHaveEqualCoord(coordinateFactory.create(2, 2));
+    assertCut(cuts2.end(), path2, segmentFactory).toBeExactlyAtIndex(2);
+    assertCut(cuts2.end(), path2, segmentFactory).toHaveEqualCoord(coordinateFactory.create(6, 6));
   });
 
   it("walks across different vertex positions and stops when one path ends", () => {
@@ -490,12 +479,12 @@ describe("OverlappedPathFinder", () => {
 
     const [[cuts1, cuts2]] = finder.findOverlappingPathCuts(path1, path2);
 
-    assertCut(cuts1.start).toBeExactlyAtIndex(0);
-    assertCut(cuts1.end).toBeExactlyAtIndex(2);
-    assertCut(cuts1.end).toHaveEqualCoord(coordinateFactory.create(6, 0));
-    assertCut(cuts2.start).toBeExactlyAtIndex(0);
-    assertCut(cuts2.end).toBeBetweenIndices(2, 3);
-    assertCut(cuts2.end).toHaveEqualCoord(coordinateFactory.create(6, 0));
+    assertCut(cuts1.start(), path1, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts1.end(), path1, segmentFactory).toBeExactlyAtIndex(2);
+    assertCut(cuts1.end(), path1, segmentFactory).toHaveEqualCoord(coordinateFactory.create(6, 0));
+    assertCut(cuts2.start(), path2, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cuts2.end(), path2, segmentFactory).toBeBetweenIndices(2, 3);
+    assertCut(cuts2.end(), path2, segmentFactory).toHaveEqualCoord(coordinateFactory.create(6, 0));
   });
 
   it("returns both shared stretches when paths separate and overlap again", () => {
@@ -525,33 +514,33 @@ describe("OverlappedPathFinder", () => {
     expect(overlaps).toHaveLength(2);
     const [[firstA, firstB], [secondA, secondB]] = overlaps;
 
-    assertCut(firstA.start).toBeExactlyAtIndex(1);
-    assertCut(firstA.start).toHaveEqualCoord(coordinateFactory.create(0.001, 0.001));
-    assertCut(firstA.end).toBeExactlyAtIndex(2);
-    assertCut(firstA.end).toHaveEqualCoord(coordinateFactory.create(0.002, 0.002));
-    assertCut(firstB.start).toBeExactlyAtIndex(1);
-    assertCut(firstB.end).toBeExactlyAtIndex(2);
+    assertCut(firstA.start(), pathA, segmentFactory).toBeExactlyAtIndex(1);
+    assertCut(firstA.start(), pathA, segmentFactory).toHaveEqualCoord(coordinateFactory.create(0.001, 0.001));
+    assertCut(firstA.end(), pathA, segmentFactory).toBeExactlyAtIndex(2);
+    assertCut(firstA.end(), pathA, segmentFactory).toHaveEqualCoord(coordinateFactory.create(0.002, 0.002));
+    assertCut(firstB.start(), pathB, segmentFactory).toBeExactlyAtIndex(1);
+    assertCut(firstB.end(), pathB, segmentFactory).toBeExactlyAtIndex(2);
 
-    assertCut(secondA.start).toBeExactlyAtIndex(5);
-    assertCut(secondA.start).toHaveEqualCoord(coordinateFactory.create(0.005, 0.005));
-    assertCut(secondA.end).toBeExactlyAtIndex(6);
-    assertCut(secondA.end).toHaveEqualCoord(coordinateFactory.create(0.006, 0.006));
-    assertCut(secondB.start).toBeExactlyAtIndex(6);
-    assertCut(secondB.end).toBeExactlyAtIndex(8);
-    assertCut(secondB.start).toHaveEqualCoord(secondA.start);
-    assertCut(secondB.end).toHaveEqualCoord(secondA.end);
+    assertCut(secondA.start(), pathA, segmentFactory).toBeExactlyAtIndex(5);
+    assertCut(secondA.start(), pathA, segmentFactory).toHaveEqualCoord(coordinateFactory.create(0.005, 0.005));
+    assertCut(secondA.end(), pathA, segmentFactory).toBeExactlyAtIndex(6);
+    assertCut(secondA.end(), pathA, segmentFactory).toHaveEqualCoord(coordinateFactory.create(0.006, 0.006));
+    assertCut(secondB.start(), pathB, segmentFactory).toBeExactlyAtIndex(6);
+    assertCut(secondB.end(), pathB, segmentFactory).toBeExactlyAtIndex(8);
+    assertCut(secondB.start(), pathB, segmentFactory).toHaveEqualCoord(secondA.start());
+    assertCut(secondB.end(), pathB, segmentFactory).toHaveEqualCoord(secondA.end());
 
     const reversedOverlaps = finder.findOverlappingPathCuts(pathB, pathA);
     expect(reversedOverlaps).toHaveLength(2);
     const [[reversedFirstB, reversedFirstA], [reversedSecondB, reversedSecondA]] = reversedOverlaps;
-    assertCut(reversedFirstA.start).toHaveEqualCoord(firstA.start);
-    assertCut(reversedFirstA.end).toHaveEqualCoord(firstA.end);
-    assertCut(reversedFirstB.start).toHaveEqualCoord(firstB.start);
-    assertCut(reversedFirstB.end).toHaveEqualCoord(firstB.end);
-    assertCut(reversedSecondA.start).toHaveEqualCoord(secondA.start);
-    assertCut(reversedSecondA.end).toHaveEqualCoord(secondA.end);
-    assertCut(reversedSecondB.start).toHaveEqualCoord(secondB.start);
-    assertCut(reversedSecondB.end).toHaveEqualCoord(secondB.end);
+    assertCut(reversedFirstA.start(), pathA, segmentFactory).toHaveEqualCoord(firstA.start());
+    assertCut(reversedFirstA.end(), pathA, segmentFactory).toHaveEqualCoord(firstA.end());
+    assertCut(reversedFirstB.start(), pathB, segmentFactory).toHaveEqualCoord(firstB.start());
+    assertCut(reversedFirstB.end(), pathB, segmentFactory).toHaveEqualCoord(firstB.end());
+    assertCut(reversedSecondA.start(), pathA, segmentFactory).toHaveEqualCoord(secondA.start());
+    assertCut(reversedSecondA.end(), pathA, segmentFactory).toHaveEqualCoord(secondA.end());
+    assertCut(reversedSecondB.start(), pathB, segmentFactory).toHaveEqualCoord(secondB.start());
+    assertCut(reversedSecondB.end(), pathB, segmentFactory).toHaveEqualCoord(secondB.end());
   });
 
   it("does not report a transverse interior point crossing as an overlap", () => {
