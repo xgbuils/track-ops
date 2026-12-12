@@ -7,6 +7,7 @@ import {
   noFactoryMethodArgument,
   noFactoryInstantiationInNonFactory,
 } from "./eslint-rules/factory-rules.js";
+import { allowedMethodAccess } from "./eslint-rules/method-access.js";
 
 const factoryPlugin = {
   rules: {
@@ -15,6 +16,12 @@ const factoryPlugin = {
     "no-direct-factory-managed-instantiation":
       noDirectFactoryManagedInstantiation,
     "no-factory-method-argument": noFactoryMethodArgument,
+  },
+};
+
+const methodAccessPlugin = {
+  rules: {
+    "allowed-method-access": allowedMethodAccess,
   },
 };
 
@@ -29,8 +36,15 @@ export default tseslint.config(
   },
   {
     files: ["**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     plugins: {
       factory: factoryPlugin,
+      "method-access": methodAccessPlugin,
     },
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
@@ -38,6 +52,15 @@ export default tseslint.config(
       "factory/no-instantiation-in-non-factory": "error",
       "factory/no-direct-factory-managed-instantiation": "error",
       "factory/no-factory-method-argument": "error",
+      "method-access/allowed-method-access": [
+        "error",
+        {
+          Segment: {
+            first: ["SegmentCursor"],
+            last: ["SegmentCursor"],
+          },
+        },
+      ],
       "no-restricted-syntax": [
         "error",
         {
