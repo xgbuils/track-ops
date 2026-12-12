@@ -24,7 +24,7 @@ const SEVERITY_WEIGHTS = {
   orchestrator: 3,
   missing_abstraction: 2,
   tramp_collaborator: 3,
-  misplaced_behavior: 1,
+  misplaced_behavior: 2,
 };
 const GLOBAL_OBJECTS = new Set([
   "Array",
@@ -86,11 +86,55 @@ function isFunctionLike(node) {
     || ts.isArrowFunction(node);
 }
 
+function isAssignmentTarget(node) {
+  const parent = node.parent;
+  if (parent === undefined) return false;
+
+  if (ts.isBinaryExpression(parent) && parent.left === node) {
+    return [
+      ts.SyntaxKind.EqualsToken,
+      ts.SyntaxKind.PlusEqualsToken,
+      ts.SyntaxKind.MinusEqualsToken,
+      ts.SyntaxKind.AsteriskEqualsToken,
+      ts.SyntaxKind.SlashEqualsToken,
+      ts.SyntaxKind.PercentEqualsToken,
+      ts.SyntaxKind.AsteriskAsteriskEqualsToken,
+      ts.SyntaxKind.AmpersandEqualsToken,
+      ts.SyntaxKind.BarEqualsToken,
+      ts.SyntaxKind.CaretEqualsToken,
+      ts.SyntaxKind.LessThanLessThanEqualsToken,
+      ts.SyntaxKind.GreaterThanGreaterThanEqualsToken,
+      ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken,
+      ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+      ts.SyntaxKind.BarBarEqualsToken,
+      ts.SyntaxKind.QuestionQuestionEqualsToken,
+    ].includes(parent.operatorToken.kind);
+  }
+
+  if (
+    (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent))
+    && parent.operand === node
+  ) {
+    return parent.operator === ts.SyntaxKind.PlusPlusToken
+      || parent.operator === ts.SyntaxKind.MinusMinusToken;
+  }
+
+  return false;
+}
+
+function newExpressionTypeName(node, checker) {
+  if (ts.isIdentifier(node.expression)) {
+    return node.expression.text;
+  }
+  return checker.getSymbolAtLocation(node.expression)?.getName() ?? null;
+}
+
 function analyzeMethodBody(method, sourceFile, checker) {
   const analysis = {
     branches: 0,
     privateCallees: new Set(),
     ownFields: new Set(),
+    ownFieldReads: [],
     foreignAccesses: 0,
     argumentTuples: [],
     parameterReceivers: [],
@@ -114,7 +158,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
       .filter((entry) => entry !== null),
   );
 
-  function walk(node) {
+  function walk(node, newArgumentType = null) {
     if (isFunctionLike(node) && node !== method) {
       return;
     }
@@ -148,6 +192,15 @@ function analyzeMethodBody(method, sourceFile, checker) {
         && !isCallee
       ) {
         analysis.ownFields.add(node.name.text);
+        if (!isAssignmentTarget(node)) {
+          analysis.ownFieldReads.push({
+            field: node.name.text,
+            newArgumentType,
+            line: sourceFile.getLineAndCharacterOfPosition(
+              node.name.getStart(sourceFile),
+            ).line + 1,
+          });
+        }
       } else if (
         !(
           ts.isIdentifier(node.expression)
@@ -184,7 +237,19 @@ function analyzeMethodBody(method, sourceFile, checker) {
       }
     }
 
-    ts.forEachChild(node, walk);
+    if (ts.isNewExpression(node)) {
+      const constructedType = newExpressionTypeName(node, checker);
+      walk(node.expression, newArgumentType);
+      for (const typeArgument of node.typeArguments ?? []) {
+        walk(typeArgument, newArgumentType);
+      }
+      for (const argument of node.arguments ?? []) {
+        walk(argument, constructedType);
+      }
+      return;
+    }
+
+    ts.forEachChild(node, (child) => walk(child, newArgumentType));
   }
 
   walk(method.body ?? method);
@@ -193,6 +258,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
     branches: analysis.branches,
     privateCallees: [...analysis.privateCallees],
     ownFields: [...analysis.ownFields],
+    ownFieldReads: analysis.ownFieldReads,
     foreignAccesses: analysis.foreignAccesses,
     argumentTuples: analysis.argumentTuples,
     parameterReceivers: analysis.parameterReceivers,
@@ -438,29 +504,71 @@ function instanceMethodNames(classInfo, methodsByKey) {
     .map((method) => method.name);
 }
 
-function lcom96b(classInfo, methodsByKey) {
+function passThroughFields(classInfo, methodsByKey, methodAnalysisByKey) {
+  const readsByField = new Map();
+  const forwarders = [];
+
+  for (const methodName of instanceMethodNames(classInfo, methodsByKey)) {
+    const key = `${classInfo.filePath}:${classInfo.name}:${methodName}`;
+    const analysis = methodAnalysisByKey.get(key);
+    for (const read of analysis?.ownFieldReads ?? []) {
+      const entry = readsByField.get(read.field)
+        ?? { total: 0, ownConstructor: 0 };
+      entry.total += 1;
+      if (read.newArgumentType === classInfo.name) entry.ownConstructor += 1;
+      readsByField.set(read.field, entry);
+      forwarders.push({
+        field: read.field,
+        method: methodName,
+        line: read.line,
+      });
+    }
+  }
+
+  const fields = new Set(
+    [...readsByField.entries()]
+      .filter(([, entry]) =>
+        entry.total > 0 && entry.ownConstructor === entry.total,
+      )
+      .map(([field]) => field),
+  );
+
+  return { fields, forwarders };
+}
+
+function lcom96b(classInfo, methodsByKey, excludedFields = new Set()) {
   const instanceMethods = new Set(instanceMethodNames(classInfo, methodsByKey));
   const methodCount = instanceMethods.size;
-  const fieldCount = classInfo.fields.length;
+  const fields = classInfo.fields.filter((field) =>
+    !excludedFields.has(field.name),
+  );
+  const fieldCount = fields.length;
   if (methodCount === 0 || fieldCount === 0) return 0;
 
   const accessCounts = new Map(
-    classInfo.fields.map((field) => [
+    fields.map((field) => [
       field.name,
       field.accessedBy.filter((method) => instanceMethods.has(method)).length,
     ]),
   );
-  const missingAccesses = classInfo.fields.reduce(
+  const missingAccesses = fields.reduce(
     (sum, field) => sum + (methodCount - (accessCounts.get(field.name) ?? 0)),
     0,
   );
   return missingAccesses / (fieldCount * methodCount);
 }
 
-function cohesionComponents(classInfo, methodsByKey) {
+function cohesionComponents(
+  classInfo,
+  methodsByKey,
+  excludedFields = new Set(),
+) {
   const methodNames = instanceMethodNames(classInfo, methodsByKey);
   const fieldsByMethod = new Map(
-    classInfo.methods.map((method) => [method.name, method.accessedFields]),
+    classInfo.methods.map((method) => [
+      method.name,
+      method.accessedFields.filter((field) => !excludedFields.has(field)),
+    ]),
   );
   const adjacency = new Map(
     methodNames.map((method) => [method, new Set()]),
@@ -563,9 +671,10 @@ function isTestFile(filePath) {
   return filePath.includes("/__tests__/") || filePath.endsWith(".test.ts");
 }
 
-function fieldClumps(classInfo) {
+function fieldClumps(classInfo, excludedFields = new Set()) {
   const fieldsByAccess = new Map();
   for (const field of classInfo.fields) {
+    if (excludedFields.has(field.name)) continue;
     const accessKey = [...field.accessedBy].sort().join("|");
     if (accessKey === "") continue;
     const fields = fieldsByAccess.get(accessKey) ?? [];
@@ -599,10 +708,24 @@ function incomingDependencies(classInfo, dependenciesByFile) {
   return incoming;
 }
 
-function rankClasses(classInfos, callSitesByKey, methodsByKey) {
+function rankClasses(
+  classInfos,
+  callSitesByKey,
+  methodsByKey,
+  methodAnalysisByKey,
+) {
   return classInfos
     .map((classInfo) => {
-      const components = cohesionComponents(classInfo, methodsByKey).length;
+      const excludedFields = passThroughFields(
+        classInfo,
+        methodsByKey,
+        methodAnalysisByKey,
+      ).fields;
+      const components = cohesionComponents(
+        classInfo,
+        methodsByKey,
+        excludedFields,
+      ).length;
       const callSiteCount = classInfo.methods.reduce(
         (sum, method) =>
           sum
@@ -616,10 +739,10 @@ function rankClasses(classInfos, callSitesByKey, methodsByKey) {
 
       return {
         classInfo,
-        score: lcom96b(classInfo, methodsByKey),
+        score: lcom96b(classInfo, methodsByKey, excludedFields),
         components,
         methodCount: classInfo.methods.length,
-        fieldCount: classInfo.fields.length,
+        fieldCount: classInfo.fields.length - excludedFields.size,
         callSiteCount,
       };
     })
@@ -690,13 +813,17 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
           `${analysis.privateCallees.length} private methods called`,
           `private_callees: ${analysis.privateCallees.join(", ")}`,
         ],
+        guidance: [
+          "extract the orchestrated steps into a dedicated collaborator",
+          "consider a pipeline/strategy so coordination stops mixing with detail",
+          "check whether each private step belongs to this class or to a collaborator",
+        ],
       });
     }
 
     if (
       !isStatic
       && effectiveOwnFields(method.name).size === 0
-      && analysis.privateCallees.length >= 1
       && analysis.foreignAccesses >= 1
     ) {
       problems.push({
@@ -707,9 +834,16 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
         methods: [method.name],
         line,
         evidence: [
-          "does not access own fields directly or through private helpers",
-          `${analysis.privateCallees.length} private delegations`,
+          "does not access any instance field directly or through private helpers",
+          ...(analysis.privateCallees.length > 0
+            ? [`${analysis.privateCallees.length} private delegations`]
+            : []),
           `${analysis.foreignAccesses} foreign member accesses`,
+        ],
+        guidance: [
+          "check if a parameter duplicates an existing field; prefer reading the field",
+          "otherwise consider turning a parameter into a private field",
+          "or check whether the parameters form a value object with its own logic",
         ],
       });
     }
@@ -757,6 +891,11 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
         ...[...methodsForType].map(([methodName, info]) =>
           `${methodName}: uses ${info.parameter}.${info.members.join(", ")}`,
         ),
+      ],
+      guidance: [
+        "inject the collaborator once via the constructor",
+        "or move the methods that use it onto the collaborator (feature envy)",
+        "check whether it should be grouped with other repeated parameters",
       ],
     });
   }
@@ -809,6 +948,43 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
       methods: [...missingMethods],
       line: null,
       evidence: [...missingEvidence],
+      guidance: [
+        "introduce a value object for the repeated parameter signature",
+        "extract the repeated call into a named helper",
+        "check whether the repeated parameters form a domain concept",
+      ],
+    });
+  }
+
+  const passThrough = passThroughFields(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
+  if (passThrough.fields.size > 0) {
+    const fieldForwarders = passThrough.forwarders
+      .filter((forwarder) => passThrough.fields.has(forwarder.field));
+    problems.push({
+      type: "pass_through_field",
+      severity: 3,
+      title: "Pass-through field (own constructor)",
+      label: "Field",
+      method: [...passThrough.fields].sort().join(", "),
+      methods: [...new Set(fieldForwarders.map((forwarder) => forwarder.method))],
+      line: null,
+      evidence: [
+        ...[...passThrough.fields].sort().map((field) =>
+          `${field} is only read to construct another instance of its own class`,
+        ),
+        ...fieldForwarders.map((forwarder) =>
+          `${forwarder.method} forwards ${forwarder.field} into its own constructor (line ${forwarder.line})`,
+        ),
+      ],
+      guidance: [
+        "remove the field if nothing observes it",
+        "or move it to the context/configuration that actually consumes it",
+        "check whether the class is mixing two responsibilities",
+      ],
     });
   }
 
@@ -839,8 +1015,18 @@ function renderWorstPrompt() {
     dependenciesByFile,
     methodAnalysisByKey,
   } = buildTypeScriptData();
-  const ranking = rankClasses(classInfos, callSitesByKey, methodsByKey);
+  const ranking = rankClasses(
+    classInfos,
+    callSitesByKey,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
   const { classInfo, score } = ranking[0];
+  const excludedFields = passThroughFields(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  ).fields;
   const location = classLocationsByKey.get(
     `${classInfo.filePath}:${classInfo.name}`,
   );
@@ -876,11 +1062,19 @@ function renderWorstPrompt() {
         const methodLocation = problem.line === null
           ? classInfo.filePath
           : `${classInfo.filePath}:${problem.line}`;
-        lines.push(`   Method: ${problem.method} (${methodLocation})`);
+        lines.push(
+          `   ${problem.label ?? "Method"}: ${problem.method} (${methodLocation})`,
+        );
       }
       lines.push("   Evidence:");
       for (const evidence of problem.evidence) {
         lines.push(`   - ${evidence}`);
+      }
+      if (problem.guidance !== undefined && problem.guidance.length > 0) {
+        lines.push("   Consider:");
+        for (const hint of problem.guidance) {
+          lines.push(`     - ${hint}`);
+        }
       }
     });
   }
@@ -894,7 +1088,11 @@ function renderWorstPrompt() {
   lines.push(`Current LCOM96b: ${score.toFixed(3)}`);
 
   lines.push("Method-field components:");
-  const relatedComponents = cohesionComponents(classInfo, methodsByKey)
+  const relatedComponents = cohesionComponents(
+    classInfo,
+    methodsByKey,
+    excludedFields,
+  )
     .filter((component) =>
       component.some((method) => relatedMethods.has(method)),
     );
@@ -903,6 +1101,7 @@ function renderWorstPrompt() {
   } else {
     for (const component of relatedComponents) {
       const fields = classInfo.fields
+        .filter((field) => !excludedFields.has(field.name))
         .filter((field) =>
           field.accessedBy.some((method) => component.includes(method)),
         )
@@ -912,7 +1111,7 @@ function renderWorstPrompt() {
     }
   }
 
-  const clumps = fieldClumps(classInfo)
+  const clumps = fieldClumps(classInfo, excludedFields)
     .filter((clump) =>
       clump.accessedBy.some((method) => relatedMethods.has(method)),
     );
@@ -1021,12 +1220,21 @@ function renderReport() {
   }
 
   const classInfos = extractClassInfo();
-  const { methodsByKey, callSitesByKey } = buildTypeScriptData();
+  const { methodsByKey, callSitesByKey, methodAnalysisByKey } =
+    buildTypeScriptData();
   const flaggedClasses = classInfos
-    .map((classInfo) => ({
-      classInfo,
-      score: lcom96b(classInfo, methodsByKey),
-    }))
+    .map((classInfo) => {
+      const excludedFields = passThroughFields(
+        classInfo,
+        methodsByKey,
+        methodAnalysisByKey,
+      ).fields;
+      return {
+        classInfo,
+        excludedFields,
+        score: lcom96b(classInfo, methodsByKey, excludedFields),
+      };
+    })
     .filter(({ score }) => showAll || score >= threshold)
     .sort((first, second) => second.score - first.score);
 
@@ -1037,15 +1245,25 @@ function renderReport() {
     return;
   }
 
-  for (const { classInfo, score } of flaggedClasses) {
+  for (const { classInfo, excludedFields, score } of flaggedClasses) {
     process.stdout.write(
       `\n${classInfo.name} (${classInfo.filePath})\n`,
     );
     process.stdout.write(`  LCOM96b = ${score.toFixed(3)}\n`);
+    if (excludedFields.size > 0) {
+      process.stdout.write(
+        `  Pass-through fields: ${[...excludedFields].sort().join(", ")}\n`,
+      );
+    }
 
     process.stdout.write("  Method-field components:\n");
-    for (const component of cohesionComponents(classInfo, methodsByKey)) {
+    for (const component of cohesionComponents(
+      classInfo,
+      methodsByKey,
+      excludedFields,
+    )) {
       const fields = classInfo.fields
+        .filter((field) => !excludedFields.has(field.name))
         .filter((field) =>
           field.accessedBy.some((method) => component.includes(method)),
         )
