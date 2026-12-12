@@ -23,10 +23,12 @@ export class SegmentFactory {
     return new Segment(
       start,
       end,
-      this.#radius,
-      this.#tolerance,
-      this.#angleTolerance,
-      this.#coordinateFactory,
+      {
+        radius: this.#radius,
+        tolerance: this.#tolerance,
+        angleTolerance: this.#angleTolerance,
+        coordinateFactory: this.#coordinateFactory,
+      },
     );
   }
 }

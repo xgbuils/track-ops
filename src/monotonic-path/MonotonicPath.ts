@@ -5,16 +5,11 @@ import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import type { List } from "../list/List.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import { ReversedList } from "../list/ReversedList.ts";
-import { BoundaryCut } from "./BoundaryCut.ts";
-import { InnerPathCuts } from "./InnerPathCuts.ts";
-import { SegmentCursor } from "./SegmentCursor.ts";
+import type { InnerPathCuts } from "./InnerPathCuts.ts";
+import { PathCutFinder } from "./PathCutFinder.ts";
 
 export { BoundaryCut } from "./BoundaryCut.ts";
 export { InnerPathCuts } from "./InnerPathCuts.ts";
-
-type CutCandidate =
-  | { kind: "insideVertex"; index: number }
-  | { kind: "segment"; beforeIndex: number; afterIndex: number };
 
 export class MonotonicPath {
   #coords: List<Coordinate>;
@@ -69,118 +64,6 @@ export class MonotonicPath {
     return this.#coords.length;
   }
 
-  #overlapsArea(area: Area, firstIndex: number, lastIndex: number): boolean {
-    return this.#areaFactory.create(
-      this.#coords.get(firstIndex),
-      this.#coords.get(lastIndex),
-    ).getOverlap(area) !== null;
-  }
-
-  #findCutCandidate(area: Area): CutCandidate | null {
-    const lastIndex = this.#coords.length - 1;
-    if (area.includes(this.#coords.get(0))) {
-      return { kind: "insideVertex", index: 0 };
-    }
-    if (area.includes(this.#coords.get(lastIndex))) {
-      return { kind: "insideVertex", index: lastIndex };
-    }
-
-    let firstIndex = 0;
-    let finalIndex = lastIndex;
-    while (finalIndex - firstIndex > 1) {
-      const middleIndex = Math.floor((firstIndex + finalIndex) / 2);
-      const middleCoord = this.#coords.get(middleIndex);
-      if (area.includes(middleCoord)) {
-        return { kind: "insideVertex", index: middleIndex };
-      }
-
-      const leftOverlaps = this.#overlapsArea(area, firstIndex, middleIndex);
-      const rightOverlaps = this.#overlapsArea(area, middleIndex, finalIndex);
-      if (leftOverlaps && rightOverlaps) {
-        return { kind: "insideVertex", index: middleIndex };
-      }
-      if (leftOverlaps) {
-        finalIndex = middleIndex;
-      } else if (rightOverlaps) {
-        firstIndex = middleIndex;
-      } else {
-        return null;
-      }
-    }
-
-    return { kind: "segment", beforeIndex: firstIndex, afterIndex: finalIndex };
-  }
-
-  #findBoundaryIndices(
-    area: Area,
-    insideIndex: number,
-    outsideIndex: number,
-  ): { insideIndex: number; outsideIndex: number } {
-    while (Math.abs(insideIndex - outsideIndex) > 1) {
-      const middleIndex = Math.floor((insideIndex + outsideIndex) / 2);
-      if (area.includes(this.#coords.get(middleIndex))) {
-        insideIndex = middleIndex;
-      } else {
-        outsideIndex = middleIndex;
-      }
-    }
-    return { insideIndex, outsideIndex };
-  }
-
-  #cutsOnSegment(
-    area: Area,
-    beforeIndex: number,
-    afterIndex: number,
-  ): InnerPathCuts | null {
-    const beforeCoord = this.#coords.get(beforeIndex);
-    const afterCoord = this.#coords.get(afterIndex);
-    const clipped = area.clipSegment(beforeCoord, afterCoord);
-    if (clipped === null) return null;
-
-    const clippedSegment = this.#segmentFactory.create(
-      clipped.start,
-      clipped.end,
-    );
-    const cursor = new SegmentCursor(
-      beforeCoord,
-      afterCoord,
-      beforeIndex,
-      afterIndex,
-      this.#segmentFactory,
-    );
-    return cursor.cutsAtSegment(this, clippedSegment);
-  }
-
-  #cutsFromInsideIndex(area: Area, insideIndex: number): InnerPathCuts {
-    const lastIndex = this.#coords.length - 1;
-    let start: BoundaryCut;
-    let end: BoundaryCut;
-
-    if (insideIndex === 0 || area.includes(this.#coords.get(0))) {
-      start = BoundaryCut.atIndex(0, this.#coords.get(0));
-    } else {
-      const startBoundary = this.#findBoundaryIndices(area, insideIndex, 0);
-      const beforeIndex = startBoundary.outsideIndex;
-      const afterIndex = startBoundary.insideIndex;
-      const cuts = this.#cutsOnSegment(area, beforeIndex, afterIndex);
-      start = cuts?.start()
-        ?? BoundaryCut.atIndex(afterIndex, this.#coords.get(afterIndex));
-    }
-
-    if (insideIndex === lastIndex || area.includes(this.#coords.get(lastIndex))) {
-      end = BoundaryCut.atIndex(lastIndex, this.#coords.get(lastIndex));
-    } else {
-      const endBoundary = this.#findBoundaryIndices(area, insideIndex, lastIndex);
-      const beforeIndex = endBoundary.insideIndex;
-      const afterIndex = endBoundary.outsideIndex;
-      const cuts = this.#cutsOnSegment(area, beforeIndex, afterIndex);
-      end = cuts?.end()
-        ?? BoundaryCut.atIndex(beforeIndex, this.#coords.get(beforeIndex));
-    }
-
-    return new InnerPathCuts(start, end);
-  }
-
   /**
    * @param {Area} area
    * @returns The path boundaries inside the area, or null if they do not intersect.
@@ -193,17 +76,11 @@ export class MonotonicPath {
     if (!this.#area.contains(area)) {
       throw new RangeError("The target area must fit inside the path's area.");
     }
-
-    const candidate = this.#findCutCandidate(area);
-    if (candidate === null) return null;
-    if (candidate.kind === "segment") {
-      return this.#cutsOnSegment(
-        area,
-        candidate.beforeIndex,
-        candidate.afterIndex,
-      );
-    }
-    return this.#cutsFromInsideIndex(area, candidate.index);
+    return new PathCutFinder(
+      this,
+      this.#areaFactory,
+      this.#segmentFactory,
+    ).execute(area);
   }
 
   isEqualStep(other: MonotonicPath): boolean {
