@@ -56,8 +56,8 @@ export default tseslint.config(
         "error",
         {
           Segment: {
-            first: ["SegmentCursor"],
-            last: ["SegmentCursor"],
+            first: ["MonotonicPathCursor"],
+            last: ["MonotonicPathCursor"],
           },
         },
       ],

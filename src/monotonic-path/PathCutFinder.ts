@@ -3,7 +3,7 @@ import type { AreaFactory } from "../area/AreaFactory.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
 import { InnerPathCuts } from "./InnerPathCuts.ts";
-import { SegmentCursor } from "./SegmentCursor.ts";
+import { MonotonicPathCursor } from "./MonotonicPathCursor.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
 
 type CutCandidate =
@@ -118,14 +118,15 @@ export class PathCutFinder {
       clipped.start,
       clipped.end,
     );
-    const cursor = new SegmentCursor(
+    const cursor = new MonotonicPathCursor(
+      this.#path,
       beforeCoord,
       afterCoord,
       beforeIndex,
       afterIndex,
       this.#segmentFactory,
     );
-    return cursor.cutsAtSegment(this.#path, clippedSegment);
+    return cursor.cutsAtSegment(clippedSegment);
   }
 
   #cutsFromInsideIndex(area: Area, insideIndex: number): InnerPathCuts {

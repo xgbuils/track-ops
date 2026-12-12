@@ -23,6 +23,7 @@ const DETECTOR_THRESHOLDS = {
 const SEVERITY_WEIGHTS = {
   orchestrator: 3,
   missing_abstraction: 2,
+  tramp_collaborator: 3,
   misplaced_behavior: 1,
 };
 const GLOBAL_OBJECTS = new Set([
@@ -85,14 +86,33 @@ function isFunctionLike(node) {
     || ts.isArrowFunction(node);
 }
 
-function analyzeMethodBody(method, sourceFile) {
+function analyzeMethodBody(method, sourceFile, checker) {
   const analysis = {
     branches: 0,
     privateCallees: new Set(),
     ownFields: new Set(),
     foreignAccesses: 0,
     argumentTuples: [],
+    parameterReceivers: [],
   };
+
+  const parameters = new Map(
+    method.parameters
+      .map((parameter) => {
+        const name = parameter.name === undefined
+          ? null
+          : memberName(parameter.name);
+        if (name === null) return null;
+        return [
+          name,
+          {
+            name,
+            type: parameterTypeText(parameter, sourceFile, checker),
+          },
+        ];
+      })
+      .filter((entry) => entry !== null),
+  );
 
   function walk(node) {
     if (isFunctionLike(node) && node !== method) {
@@ -121,6 +141,7 @@ function analyzeMethodBody(method, sourceFile) {
       const isCallee = node.parent !== undefined
         && ts.isCallExpression(node.parent)
         && node.parent.expression === node;
+      const accessedMember = memberName(node.name);
       if (
         node.expression.kind === ts.SyntaxKind.ThisKeyword
         && ts.isPrivateIdentifier(node.name)
@@ -134,6 +155,17 @@ function analyzeMethodBody(method, sourceFile) {
         )
       ) {
         analysis.foreignAccesses++;
+      }
+
+      if (ts.isIdentifier(node.expression)) {
+        const parameter = parameters.get(node.expression.text);
+        if (parameter !== undefined && accessedMember !== null) {
+          analysis.parameterReceivers.push({
+            parameter: parameter.name,
+            type: parameter.type,
+            member: accessedMember,
+          });
+        }
       }
     }
 
@@ -163,6 +195,7 @@ function analyzeMethodBody(method, sourceFile) {
     ownFields: [...analysis.ownFields],
     foreignAccesses: analysis.foreignAccesses,
     argumentTuples: analysis.argumentTuples,
+    parameterReceivers: analysis.parameterReceivers,
   };
 }
 
@@ -271,7 +304,7 @@ function buildTypeScriptData() {
           methodsByKey.set(key, method);
           methodAnalysisByKey.set(
             key,
-            analyzeMethodBody(member, sourceFile),
+            analyzeMethodBody(member, sourceFile, checker),
           );
           if (symbol !== undefined) {
             const declaration = symbol.valueDeclaration
@@ -617,6 +650,26 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
       line: methodsByKey.get(entry.key)?.line,
     }));
 
+  const methodMap = new Map(
+    methods.map((entry) => [entry.method.name, entry]),
+  );
+
+  function effectiveOwnFields(methodName, seen = new Set()) {
+    const entry = methodMap.get(methodName);
+    if (entry === undefined || seen.has(methodName)) {
+      return new Set();
+    }
+    seen.add(methodName);
+
+    const fields = new Set(entry.analysis.ownFields);
+    for (const callee of entry.analysis.privateCallees) {
+      for (const field of effectiveOwnFields(callee, seen)) {
+        fields.add(field);
+      }
+    }
+    return fields;
+  }
+
   for (const { method, analysis, isStatic, line } of methods) {
     const isPrivate = method.name.startsWith("#");
     if (
@@ -642,7 +695,7 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
 
     if (
       !isStatic
-      && analysis.ownFields.length === 0
+      && effectiveOwnFields(method.name).size === 0
       && analysis.privateCallees.length >= 1
       && analysis.foreignAccesses >= 1
     ) {
@@ -654,12 +707,58 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
         methods: [method.name],
         line,
         evidence: [
-          "does not access own fields",
+          "does not access own fields directly or through private helpers",
           `${analysis.privateCallees.length} private delegations`,
           `${analysis.foreignAccesses} foreign member accesses`,
         ],
       });
     }
+  }
+
+  const foreignReceiversByType = new Map();
+  for (const { method, analysis, isStatic } of methods) {
+    if (isStatic) continue;
+
+    const membersByType = new Map();
+    for (const receiver of analysis.parameterReceivers) {
+      if (!/^[A-Z]/.test(receiver.type)) continue;
+      if (receiver.type === classInfo.name) continue;
+      const byParameter = membersByType.get(receiver.type) ?? new Map();
+      const members = byParameter.get(receiver.parameter) ?? new Set();
+      members.add(receiver.member);
+      byParameter.set(receiver.parameter, members);
+      membersByType.set(receiver.type, byParameter);
+    }
+
+    for (const [type, byParameter] of membersByType) {
+      for (const [parameter, members] of byParameter) {
+        const methodsForType = foreignReceiversByType.get(type) ?? new Map();
+        methodsForType.set(method.name, {
+          parameter,
+          members: [...members].sort(),
+        });
+        foreignReceiversByType.set(type, methodsForType);
+      }
+    }
+  }
+
+  for (const [type, methodsForType] of foreignReceiversByType) {
+    if (methodsForType.size < 2) continue;
+
+    problems.push({
+      type: "tramp_collaborator",
+      severity: SEVERITY_WEIGHTS.tramp_collaborator,
+      title: "Tramp collaborator (inject via constructor)",
+      method: [...methodsForType.keys()].join(", "),
+      methods: [...methodsForType.keys()],
+      line: null,
+      evidence: [
+        `${type} is passed to ${methodsForType.size} methods and used as a member receiver`,
+        ...[...methodsForType].map(([methodName, info]) =>
+          `${methodName}: uses ${info.parameter}.${info.members.join(", ")}`,
+        ),
+      ],
+    });
   }
 
   const missingEvidence = new Set();

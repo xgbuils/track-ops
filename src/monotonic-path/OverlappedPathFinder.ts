@@ -92,8 +92,8 @@ export class OverlappedPathFinder {
       const intersection = segmentA.intersection(segmentB);
 
       if (intersection !== null && !intersection.isDegenerated()) {
-        const cutsA = cursorA.cutsAtSegment(pathA, intersection);
-        const cutsB = cursorB.cutsAtSegment(pathB, intersection);
+        const cutsA = cursorA.cutsAtSegment(intersection);
+        const cutsB = cursorB.cutsAtSegment(intersection);
         this.#appendOverlap(overlappingPathCuts, cutsA, cutsB);
       }
 
