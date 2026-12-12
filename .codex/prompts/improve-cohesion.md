@@ -1,0 +1,1 @@
+Run `npm run analyze:cohesion -- --worst --prompt` and take the standard output as a prompt to follow.

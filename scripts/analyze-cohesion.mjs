@@ -1,4 +1,4 @@
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { extractClassInfo } from "archunit";
@@ -14,6 +14,27 @@ const threshold = thresholdArg === undefined
 const showAll = process.argv.includes("--all");
 const showDataClumps = process.argv.includes("--data-clumps");
 const skipTests = process.argv.includes("--skip-tests");
+const showWorstPrompt = process.argv.includes("--worst")
+  && process.argv.includes("--prompt");
+const DETECTOR_THRESHOLDS = {
+  branches: 4,
+  privateCallees: 3,
+};
+const SEVERITY_WEIGHTS = {
+  orchestrator: 3,
+  missing_abstraction: 2,
+  misplaced_behavior: 1,
+};
+const GLOBAL_OBJECTS = new Set([
+  "Array",
+  "Math",
+  "Number",
+  "Object",
+  "String",
+  "JSON",
+  "console",
+  "process",
+]);
 
 function toProjectPath(fileName) {
   return relative(projectRoot, fileName).replaceAll("\\", "/");
@@ -56,15 +77,113 @@ function callableLabel(node) {
   return name ?? "<anonymous>";
 }
 
+function isFunctionLike(node) {
+  return ts.isMethodDeclaration(node)
+    || ts.isConstructorDeclaration(node)
+    || ts.isFunctionDeclaration(node)
+    || ts.isFunctionExpression(node)
+    || ts.isArrowFunction(node);
+}
+
+function analyzeMethodBody(method, sourceFile) {
+  const analysis = {
+    branches: 0,
+    privateCallees: new Set(),
+    ownFields: new Set(),
+    foreignAccesses: 0,
+    argumentTuples: [],
+  };
+
+  function walk(node) {
+    if (isFunctionLike(node) && node !== method) {
+      return;
+    }
+
+    if (
+      ts.isIfStatement(node)
+      || ts.isConditionalExpression(node)
+      || ts.isSwitchStatement(node)
+    ) {
+      analysis.branches++;
+    }
+    if (
+      ts.isBinaryExpression(node)
+      && (
+        node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+        || node.operatorToken.kind === ts.SyntaxKind.BarBarToken
+        || node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+      )
+    ) {
+      analysis.branches++;
+    }
+
+    if (ts.isPropertyAccessExpression(node)) {
+      const isCallee = node.parent !== undefined
+        && ts.isCallExpression(node.parent)
+        && node.parent.expression === node;
+      if (
+        node.expression.kind === ts.SyntaxKind.ThisKeyword
+        && ts.isPrivateIdentifier(node.name)
+        && !isCallee
+      ) {
+        analysis.ownFields.add(node.name.text);
+      } else if (
+        !(
+          ts.isIdentifier(node.expression)
+          && GLOBAL_OBJECTS.has(node.expression.text)
+        )
+      ) {
+        analysis.foreignAccesses++;
+      }
+    }
+
+    if (
+      ts.isCallExpression(node)
+      && ts.isPropertyAccessExpression(node.expression)
+      && ts.isPrivateIdentifier(node.expression.name)
+    ) {
+      const callee = node.expression.name.text;
+      analysis.privateCallees.add(callee);
+      if (node.arguments.length >= 2) {
+        const argumentsText = node.arguments
+          .map((argument) => argument.getText(sourceFile))
+          .join("|");
+        analysis.argumentTuples.push({ callee, argumentsText });
+      }
+    }
+
+    ts.forEachChild(node, walk);
+  }
+
+  walk(method.body ?? method);
+
+  return {
+    branches: analysis.branches,
+    privateCallees: [...analysis.privateCallees],
+    ownFields: [...analysis.ownFields],
+    foreignAccesses: analysis.foreignAccesses,
+    argumentTuples: analysis.argumentTuples,
+  };
+}
+
 function enclosingCallable(sourceFile, node) {
   let current = node.parent;
   while (current !== undefined) {
     if (
       ts.isMethodDeclaration(current)
+      || ts.isConstructorDeclaration(current)
       || ts.isFunctionDeclaration(current)
       || ts.isFunctionExpression(current)
       || ts.isArrowFunction(current)
     ) {
+      if (ts.isConstructorDeclaration(current)) {
+        const owner = current.parent !== undefined
+          && ts.isClassLike(current.parent)
+          ? current.parent.name?.text
+          : null;
+        return `${owner ?? "<anonymous>"}.constructor`;
+      }
+
       const name = current.name === undefined
         ? null
         : memberName(current.name);
@@ -95,9 +214,12 @@ function buildTypeScriptData() {
   );
   const program = ts.createProgram(parsed.fileNames, parsed.options);
   const checker = program.getTypeChecker();
-  const symbolToKey = new Map();
+  const declarationToKey = new Map();
   const methodsByKey = new Map();
   const parameterGroups = new Map();
+  const classLocationsByKey = new Map();
+  const dependenciesByFile = new Map();
+  const methodAnalysisByKey = new Map();
 
   for (const sourceFile of program.getSourceFiles()) {
     if (sourceFile.isDeclarationFile) continue;
@@ -108,6 +230,20 @@ function buildTypeScriptData() {
     function registerMethods(node) {
       if (ts.isClassDeclaration(node) && node.name !== undefined) {
         const className = node.name.text;
+        const classKey = `${filePath}:${className}`;
+        const classStart = sourceFile.getLineAndCharacterOfPosition(
+          node.getStart(sourceFile),
+        );
+        const classEnd = sourceFile.getLineAndCharacterOfPosition(
+          node.getEnd(),
+        );
+        classLocationsByKey.set(classKey, {
+          className,
+          filePath,
+          startLine: classStart.line + 1,
+          endLine: classEnd.line + 1,
+        });
+
         for (const member of node.members) {
           if (!ts.isMethodDeclaration(member) || member.name === undefined) {
             continue;
@@ -133,13 +269,40 @@ function buildTypeScriptData() {
           };
 
           methodsByKey.set(key, method);
-          if (symbol !== undefined) symbolToKey.set(symbol, key);
+          methodAnalysisByKey.set(
+            key,
+            analyzeMethodBody(member, sourceFile),
+          );
+          if (symbol !== undefined) {
+            const declaration = symbol.valueDeclaration
+              ?? symbol.declarations?.[0];
+            if (declaration !== undefined) {
+              declarationToKey.set(declaration, key);
+            }
+          }
         }
       }
 
       ts.forEachChild(node, registerMethods);
     }
     registerMethods(sourceFile);
+  }
+
+  for (const sourceFile of program.getSourceFiles()) {
+    if (sourceFile.isDeclarationFile) continue;
+    if (!sourceFile.fileName.includes("/src/")) continue;
+
+    const filePath = toProjectPath(sourceFile.fileName);
+    const imports = [];
+
+    function registerImports(node) {
+      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+        imports.push(node.moduleSpecifier.text);
+      }
+      ts.forEachChild(node, registerImports);
+    }
+    registerImports(sourceFile);
+    dependenciesByFile.set(filePath, imports);
   }
 
   const callSitesByKey = new Map();
@@ -162,7 +325,11 @@ function buildTypeScriptData() {
       if (nameNode !== null) {
         const symbol = checker.getSymbolAtLocation(nameNode);
         if (symbol !== undefined) {
-          const key = symbolToKey.get(symbol);
+          const declaration = symbol.valueDeclaration
+            ?? symbol.declarations?.[0];
+          const key = declaration === undefined
+            ? undefined
+            : declarationToKey.get(declaration);
           if (key !== undefined) {
             const line = sourceFile.getLineAndCharacterOfPosition(
               node.getStart(sourceFile),
@@ -218,16 +385,37 @@ function buildTypeScriptData() {
     registerParameterGroup(sourceFile);
   }
 
-  return { methodsByKey, callSitesByKey, parameterGroups };
+  return {
+    methodsByKey,
+    callSitesByKey,
+    parameterGroups,
+    classLocationsByKey,
+    dependenciesByFile,
+    methodAnalysisByKey,
+  };
 }
 
-function lcom96b(classInfo) {
-  const methodCount = classInfo.methods.length;
+function instanceMethodNames(classInfo, methodsByKey) {
+  return classInfo.methods
+    .filter((method) =>
+      !methodsByKey.get(
+        `${classInfo.filePath}:${classInfo.name}:${method.name}`,
+      )?.isStatic,
+    )
+    .map((method) => method.name);
+}
+
+function lcom96b(classInfo, methodsByKey) {
+  const instanceMethods = new Set(instanceMethodNames(classInfo, methodsByKey));
+  const methodCount = instanceMethods.size;
   const fieldCount = classInfo.fields.length;
   if (methodCount === 0 || fieldCount === 0) return 0;
 
   const accessCounts = new Map(
-    classInfo.fields.map((field) => [field.name, field.accessedBy.length]),
+    classInfo.fields.map((field) => [
+      field.name,
+      field.accessedBy.filter((method) => instanceMethods.has(method)).length,
+    ]),
   );
   const missingAccesses = classInfo.fields.reduce(
     (sum, field) => sum + (methodCount - (accessCounts.get(field.name) ?? 0)),
@@ -236,8 +424,8 @@ function lcom96b(classInfo) {
   return missingAccesses / (fieldCount * methodCount);
 }
 
-function cohesionComponents(classInfo) {
-  const methodNames = classInfo.methods.map((method) => method.name);
+function cohesionComponents(classInfo, methodsByKey) {
+  const methodNames = instanceMethodNames(classInfo, methodsByKey);
   const fieldsByMethod = new Map(
     classInfo.methods.map((method) => [method.name, method.accessedFields]),
   );
@@ -338,7 +526,396 @@ function renderDataClumps() {
   }
 }
 
+function isTestFile(filePath) {
+  return filePath.includes("/__tests__/") || filePath.endsWith(".test.ts");
+}
+
+function fieldClumps(classInfo) {
+  const fieldsByAccess = new Map();
+  for (const field of classInfo.fields) {
+    const accessKey = [...field.accessedBy].sort().join("|");
+    if (accessKey === "") continue;
+    const fields = fieldsByAccess.get(accessKey) ?? [];
+    fields.push(field.name);
+    fieldsByAccess.set(accessKey, fields);
+  }
+
+  return [...fieldsByAccess.entries()]
+    .filter(([, fields]) => fields.length >= 2)
+    .map(([accessKey, fields]) => ({ fields, accessedBy: accessKey.split("|") }));
+}
+
+function incomingDependencies(classInfo, dependenciesByFile) {
+  const incoming = [];
+  const targetPath = resolve(projectRoot, classInfo.filePath);
+  for (const [filePath, imports] of dependenciesByFile) {
+    if (filePath === classInfo.filePath) continue;
+
+    const importingDirectory = resolve(projectRoot, dirname(filePath));
+    const directImport = imports.some((specifier) => {
+      if (!specifier.startsWith(".")) return false;
+      const resolved = resolve(importingDirectory, specifier);
+      return resolved === targetPath
+        || `${resolved}.ts` === targetPath
+        || resolved.replace(/\.ts$/, "") === targetPath.replace(/\.ts$/, "");
+    });
+    if (directImport && filePath !== classInfo.filePath) {
+      incoming.push(filePath);
+    }
+  }
+  return incoming;
+}
+
+function rankClasses(classInfos, callSitesByKey, methodsByKey) {
+  return classInfos
+    .map((classInfo) => {
+      const components = cohesionComponents(classInfo, methodsByKey).length;
+      const callSiteCount = classInfo.methods.reduce(
+        (sum, method) =>
+          sum
+          + (
+            callSitesByKey.get(
+              `${classInfo.filePath}:${classInfo.name}:${method.name}`,
+            )?.length ?? 0
+          ),
+        0,
+      );
+
+      return {
+        classInfo,
+        score: lcom96b(classInfo, methodsByKey),
+        components,
+        methodCount: classInfo.methods.length,
+        fieldCount: classInfo.fields.length,
+        callSiteCount,
+      };
+    })
+    .sort((first, second) =>
+      second.score - first.score
+      || second.components - first.components
+      || second.methodCount - first.methodCount
+      || second.fieldCount - first.fieldCount
+      || second.callSiteCount - first.callSiteCount
+      || first.classInfo.filePath.localeCompare(second.classInfo.filePath),
+    );
+}
+
+function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterGroups) {
+  const problems = [];
+  const methods = classInfo.methods
+    .map((method) => ({
+      method,
+      key: `${classInfo.filePath}:${classInfo.name}:${method.name}`,
+      analysis: methodAnalysisByKey.get(
+        `${classInfo.filePath}:${classInfo.name}:${method.name}`,
+      ),
+    }))
+    .filter((entry) => entry.analysis !== undefined)
+    .map((entry) => ({
+      ...entry,
+      isStatic: methodsByKey.get(entry.key)?.isStatic ?? false,
+      line: methodsByKey.get(entry.key)?.line,
+    }));
+
+  for (const { method, analysis, isStatic, line } of methods) {
+    const isPrivate = method.name.startsWith("#");
+    if (
+      !isStatic
+      && !isPrivate
+      && analysis.branches >= DETECTOR_THRESHOLDS.branches
+      && analysis.privateCallees.length >= DETECTOR_THRESHOLDS.privateCallees
+    ) {
+      problems.push({
+        type: "orchestrator",
+        severity: SEVERITY_WEIGHTS.orchestrator,
+        title: "Orchestrator method",
+        method: method.name,
+        methods: [method.name],
+        line,
+        evidence: [
+          `${analysis.branches} decision branches`,
+          `${analysis.privateCallees.length} private methods called`,
+          `private_callees: ${analysis.privateCallees.join(", ")}`,
+        ],
+      });
+    }
+
+    if (
+      !isStatic
+      && analysis.ownFields.length === 0
+      && analysis.privateCallees.length >= 1
+      && analysis.foreignAccesses >= 1
+    ) {
+      problems.push({
+        type: "misplaced_behavior",
+        severity: SEVERITY_WEIGHTS.misplaced_behavior,
+        title: "Misplaced behavior",
+        method: method.name,
+        methods: [method.name],
+        line,
+        evidence: [
+          "does not access own fields",
+          `${analysis.privateCallees.length} private delegations`,
+          `${analysis.foreignAccesses} foreign member accesses`,
+        ],
+      });
+    }
+  }
+
+  const missingEvidence = new Set();
+  const missingMethods = new Set();
+
+  for (const [key, entries] of parameterGroups) {
+    const classEntries = entries.filter((entry) =>
+      entry.filePath === classInfo.filePath
+      && entry.callable.startsWith(`${classInfo.name}.`),
+    );
+    if (classEntries.length < 2) continue;
+
+    missingEvidence.add(
+      `repeated signature (${key}) in ${classEntries.map((entry) => entry.callable).join(", ")}`,
+    );
+    for (const entry of classEntries) {
+      missingMethods.add(
+        entry.callable.includes(".")
+          ? entry.callable.slice(entry.callable.lastIndexOf(".") + 1)
+          : entry.callable,
+      );
+    }
+  }
+
+  const tuplesByArguments = new Map();
+  for (const { method, analysis } of methods) {
+    for (const tuple of analysis.argumentTuples) {
+      const entries = tuplesByArguments.get(tuple.argumentsText) ?? [];
+      entries.push({ caller: method.name, callee: tuple.callee });
+      tuplesByArguments.set(tuple.argumentsText, entries);
+    }
+  }
+  for (const [argumentsText, entries] of tuplesByArguments) {
+    const callees = new Set(entries.map((entry) => entry.callee));
+    if (callees.size < 2) continue;
+
+    missingEvidence.add(
+      `repeated arguments (${argumentsText}) in ${entries.map((entry) => entry.caller).join(", ")}`,
+    );
+  }
+
+  if (missingEvidence.size > 0) {
+    problems.push({
+      type: "missing_abstraction",
+      severity: SEVERITY_WEIGHTS.missing_abstraction,
+      title: "Missing abstraction",
+      method: [...missingMethods].join(", "),
+      methods: [...missingMethods],
+      line: null,
+      evidence: [...missingEvidence],
+    });
+  }
+
+  return problems.sort((first, second) =>
+    second.severity - first.severity
+    || second.evidence.length - first.evidence.length
+    || first.title.localeCompare(second.title),
+  );
+}
+
+function groupSitesByFile(sites) {
+  const grouped = new Map();
+  for (const site of sites) {
+    const lines = grouped.get(site.filePath) ?? [];
+    lines.push(site.line);
+    grouped.set(site.filePath, lines);
+  }
+  return grouped;
+}
+
+function renderWorstPrompt() {
+  const classInfos = extractClassInfo();
+  const {
+    methodsByKey,
+    callSitesByKey,
+    parameterGroups,
+    classLocationsByKey,
+    dependenciesByFile,
+    methodAnalysisByKey,
+  } = buildTypeScriptData();
+  const ranking = rankClasses(classInfos, callSitesByKey, methodsByKey);
+  const { classInfo, score } = ranking[0];
+  const location = classLocationsByKey.get(
+    `${classInfo.filePath}:${classInfo.name}`,
+  );
+  const problems = detectProblems(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+    parameterGroups,
+  );
+  const relatedMethods = new Set(
+    problems.flatMap((problem) => problem.methods ?? []),
+  );
+
+  const lines = [];
+  lines.push("Role: software architect.");
+  lines.push("");
+  lines.push(
+    "Objective: reduce the class LCOM without changing observable behavior (same inputs -> same results).",
+  );
+  lines.push("");
+  lines.push("Prioritized problems:");
+  if (problems.length === 0) {
+    lines.push("  <none>");
+  } else {
+    problems.forEach((problem, index) => {
+      const severity = problem.severity >= 3
+        ? "HIGH"
+        : problem.severity >= 2
+          ? "MEDIUM"
+          : "LOW";
+      lines.push(`${index + 1}. [${severity}] ${problem.title}`);
+      if (problem.method !== undefined && problem.method !== "") {
+        const methodLocation = problem.line === null
+          ? classInfo.filePath
+          : `${classInfo.filePath}:${problem.line}`;
+        lines.push(`   Method: ${problem.method} (${methodLocation})`);
+      }
+      lines.push("   Evidence:");
+      for (const evidence of problem.evidence) {
+        lines.push(`   - ${evidence}`);
+      }
+    });
+  }
+  lines.push("");
+  lines.push(`Class: ${classInfo.name} (${classInfo.filePath})`);
+  if (location !== undefined) {
+    lines.push(
+      `Location: ${location.filePath}:${location.startLine}-${location.endLine}`,
+    );
+  }
+  lines.push(`Current LCOM96b: ${score.toFixed(3)}`);
+
+  lines.push("Method-field components:");
+  const relatedComponents = cohesionComponents(classInfo, methodsByKey)
+    .filter((component) =>
+      component.some((method) => relatedMethods.has(method)),
+    );
+  if (relatedComponents.length === 0) {
+    lines.push("  <none>");
+  } else {
+    for (const component of relatedComponents) {
+      const fields = classInfo.fields
+        .filter((field) =>
+          field.accessedBy.some((method) => component.includes(method)),
+        )
+        .map((field) => field.name);
+      lines.push(`  - methods: ${component.join(", ")}`);
+      lines.push(`    fields: ${fields.join(", ") || "<none>"}`);
+    }
+  }
+
+  const clumps = fieldClumps(classInfo)
+    .filter((clump) =>
+      clump.accessedBy.some((method) => relatedMethods.has(method)),
+    );
+  lines.push("Field data clumps:");
+  if (clumps.length === 0) {
+    lines.push("  <none>");
+  } else {
+    for (const clump of clumps) {
+      lines.push(
+        `  - ${clump.fields.join(", ")} used together by ${clump.accessedBy.join(", ")}`,
+      );
+    }
+  }
+
+  const callableMethodName = (callable) =>
+    callable.includes(".") ? callable.slice(callable.lastIndexOf(".") + 1) : callable;
+  const classParameterClumps = [...parameterGroups.entries()]
+    .map(([key, entries]) => ({
+      key,
+      entries: entries.filter((entry) =>
+        entry.filePath === classInfo.filePath
+        && relatedMethods.has(callableMethodName(entry.callable)),
+      ),
+    }))
+    .filter(({ entries }) => entries.length >= 2);
+  lines.push("Parameter data clumps:");
+  if (classParameterClumps.length === 0) {
+    lines.push("  <none>");
+  } else {
+    for (const { key, entries } of classParameterClumps) {
+      lines.push(`  - (${key}) [${entries.length} signatures]`);
+      for (const entry of entries) {
+        lines.push(
+          `    ${entry.filePath}:${entry.line} in ${entry.callable}`,
+        );
+      }
+    }
+  }
+
+  lines.push("Methods and call sites:");
+  const relatedClassMethods = classInfo.methods.filter((method) =>
+    relatedMethods.has(method.name),
+  );
+  for (const method of relatedClassMethods) {
+    const key = `${classInfo.filePath}:${classInfo.name}:${method.name}`;
+    const declaration = methodsByKey.get(key);
+    const isStatic = declaration?.isStatic ?? false;
+    const declarationText = declaration === undefined
+      ? classInfo.filePath
+      : `${declaration.filePath}:${declaration.line}`;
+    const sites = callSitesByKey.get(key) ?? [];
+    const productionSites = sites.filter((site) => !isTestFile(site.filePath));
+    const testSites = sites.filter((site) => isTestFile(site.filePath));
+    lines.push(
+      `  - ${method.name}${isStatic ? " [static]" : ""} (${declarationText})`,
+    );
+    if (productionSites.length === 0) {
+      lines.push("    production: <no usages>");
+    } else {
+      lines.push("    production:");
+      for (const site of productionSites) {
+        lines.push(
+          `      ${site.filePath}:${site.line} in ${site.caller}`,
+        );
+      }
+    }
+    if (testSites.length > 0) {
+      lines.push(`    tests (${testSites.length} usages):`);
+      for (const [filePath, siteLines] of groupSitesByFile(testSites)) {
+        lines.push(`      ${filePath}: ${siteLines.join(", ")}`);
+      }
+    }
+  }
+
+  const outgoing = dependenciesByFile.get(classInfo.filePath) ?? [];
+  const incoming = incomingDependencies(classInfo, dependenciesByFile);
+  lines.push("- Dependencies:");
+  lines.push(`  imports: ${outgoing.join(", ") || "<none>"}`);
+  lines.push(`  imported by: ${incoming.join(", ") || "<none>"}`);
+
+  lines.push("");
+  lines.push(
+    "Constraints: identical observable behavior; tests green (migrate callers if API changes); ESLint; no cycles.",
+  );
+  lines.push("");
+  lines.push(
+    "Deliver JSON: diagnosis, alternatives, recommendation, expected_lcom, verification.",
+  );
+  lines.push(
+    "Expected LCOM must be lower than current. Verification: npm run check, npm test, rerun analyzer, and review uncovered edge cases.",
+  );
+
+  process.stdout.write(lines.join("\n"));
+  process.stdout.write("\n");
+}
+
 function renderReport() {
+  if (showWorstPrompt) {
+    renderWorstPrompt();
+    return;
+  }
+
   if (showDataClumps) {
     renderDataClumps();
     return;
@@ -347,7 +924,10 @@ function renderReport() {
   const classInfos = extractClassInfo();
   const { methodsByKey, callSitesByKey } = buildTypeScriptData();
   const flaggedClasses = classInfos
-    .map((classInfo) => ({ classInfo, score: lcom96b(classInfo) }))
+    .map((classInfo) => ({
+      classInfo,
+      score: lcom96b(classInfo, methodsByKey),
+    }))
     .filter(({ score }) => showAll || score >= threshold)
     .sort((first, second) => second.score - first.score);
 
@@ -365,7 +945,7 @@ function renderReport() {
     process.stdout.write(`  LCOM96b = ${score.toFixed(3)}\n`);
 
     process.stdout.write("  Method-field components:\n");
-    for (const component of cohesionComponents(classInfo)) {
+    for (const component of cohesionComponents(classInfo, methodsByKey)) {
       const fields = classInfo.fields
         .filter((field) =>
           field.accessedBy.some((method) => component.includes(method)),
