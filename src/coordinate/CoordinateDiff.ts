@@ -22,7 +22,7 @@ export class CoordinateDiff {
     )
   }
 
-  toSign() {
+  toSign(): StepValue {
     if (this.#longitudeDiff !== 0) {
       return Math.sign(this.#longitudeDiff) as StepValue;
     }

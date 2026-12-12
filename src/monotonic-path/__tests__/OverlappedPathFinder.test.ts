@@ -42,6 +42,7 @@ describe("OverlappedPathFinder", () => {
       coordinateFactory.create(points[1][0], points[1][1]),
       listFactory,
       areaFactory,
+      segmentFactory,
     );
     for (let i = 2; i < points.length; i++) {
       const added = monotonicPathBuilder.add(

@@ -3,9 +3,11 @@ import type { AreaFactory } from "../area/AreaFactory.ts";
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import type { List } from "../list/List.ts";
+import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import { ReversedList } from "../list/ReversedList.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
 import { InnerPathCuts } from "./InnerPathCuts.ts";
+import { SegmentCursor } from "./SegmentCursor.ts";
 
 export { BoundaryCut } from "./BoundaryCut.ts";
 export { InnerPathCuts } from "./InnerPathCuts.ts";
@@ -19,12 +21,14 @@ export class MonotonicPath {
   #step: CoordinateStep;
   #area: Area;
   #areaFactory: AreaFactory;
+  #segmentFactory: SegmentFactory;
 
   constructor(
     coords: List<Coordinate>,
     step: CoordinateStep,
     area: Area,
     areaFactory: AreaFactory,
+    segmentFactory: SegmentFactory,
   ) {
     if (coords.length < 2) {
       throw new RangeError("A monotonic path must have at least two coordinates.");
@@ -33,6 +37,7 @@ export class MonotonicPath {
     this.#step = step;
     this.#area = area;
     this.#areaFactory = areaFactory;
+    this.#segmentFactory = segmentFactory;
   }
 
   normalize(): MonotonicPath {
@@ -42,6 +47,7 @@ export class MonotonicPath {
         this.#step.toReversed(),
         this.#area,
         this.#areaFactory,
+        this.#segmentFactory,
       );
     }
     return this;
@@ -121,42 +127,28 @@ export class MonotonicPath {
     return { insideIndex, outsideIndex };
   }
 
-  #cutAtCoordinate(
-    beforeIndex: number,
-    afterIndex: number,
-    coord: Coordinate,
-  ): BoundaryCut {
-    const beforeCoord = this.#coords.get(beforeIndex);
-    const afterCoord = this.#coords.get(afterIndex);
-    const beforeIsNear = beforeCoord.isEqual(coord);
-    const afterIsNear = afterCoord.isEqual(coord);
-    if (beforeIsNear || afterIsNear) {
-      const snapToAfter = afterIsNear && (
-        !beforeIsNear
-        || afterCoord.distance(coord) < beforeCoord.distance(coord)
-      );
-      const index = snapToAfter ? afterIndex : beforeIndex;
-      return BoundaryCut.atIndex(index, this.#coords.get(index));
-    }
-
-    return BoundaryCut.between(beforeIndex, afterIndex, coord);
-  }
-
   #cutsOnSegment(
     area: Area,
     beforeIndex: number,
     afterIndex: number,
   ): InnerPathCuts | null {
-    const clipped = area.clipSegment(
-      this.#coords.get(beforeIndex),
-      this.#coords.get(afterIndex),
-    );
+    const beforeCoord = this.#coords.get(beforeIndex);
+    const afterCoord = this.#coords.get(afterIndex);
+    const clipped = area.clipSegment(beforeCoord, afterCoord);
     if (clipped === null) return null;
 
-    return new InnerPathCuts(
-      this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.start),
-      this.#cutAtCoordinate(beforeIndex, afterIndex, clipped.end),
+    const clippedSegment = this.#segmentFactory.create(
+      clipped.start,
+      clipped.end,
     );
+    const cursor = new SegmentCursor(
+      beforeCoord,
+      afterCoord,
+      beforeIndex,
+      afterIndex,
+      this.#segmentFactory,
+    );
+    return cursor.cutsAtSegment(this, clippedSegment);
   }
 
   #cutsFromInsideIndex(area: Area, insideIndex: number): InnerPathCuts {

@@ -31,7 +31,7 @@ function createPath(
   );
   const coords = listFactory.create(coordinates);
   const area = areaFactory.create(coords.first(), coords.last());
-  return new MonotonicPath(coords, step, area, areaFactory);
+  return new MonotonicPath(coords, step, area, areaFactory, segmentFactory);
 }
 
 function getPathCuts(path: MonotonicPath, area: Area): InnerPathCuts {

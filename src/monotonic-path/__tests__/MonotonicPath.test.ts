@@ -4,7 +4,10 @@ import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import { CoordinateStep } from "../../coordinate/CoordinateStep.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
+import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { MonotonicPath } from "../MonotonicPath.ts";
+
+const segmentFactory = new SegmentFactory(6_371_000, 1, 18);
 
 function createPath(
   points: Array<[number, number]>,
@@ -18,7 +21,7 @@ function createPath(
   );
   const coords = listFactory.create(coordinates);
   const area = areaFactory.create(coords.first(), coords.last());
-  return new MonotonicPath(coords, step, area, areaFactory);
+  return new MonotonicPath(coords, step, area, areaFactory, segmentFactory);
 }
 
 describe("MonotonicPath public methods", () => {
@@ -42,9 +45,15 @@ describe("MonotonicPath public methods", () => {
         coordinateFactory.create(5, 5),
       );
 
-      expect(() => new MonotonicPath(emptyCoords, step, area, areaFactory)).toThrow(
-        RangeError,
-      );
+      expect(
+        () => new MonotonicPath(
+          emptyCoords,
+          step,
+          area,
+          areaFactory,
+          segmentFactory,
+        ),
+      ).toThrow(RangeError);
     });
 
     it("throws when given only one coordinate", () => {
@@ -54,9 +63,15 @@ describe("MonotonicPath public methods", () => {
         coordinateFactory.create(0, 0),
       );
 
-      expect(() => new MonotonicPath(singleCoord, step, area, areaFactory)).toThrow(
-        RangeError,
-      );
+      expect(
+        () => new MonotonicPath(
+          singleCoord,
+          step,
+          area,
+          areaFactory,
+          segmentFactory,
+        ),
+      ).toThrow(RangeError);
     });
   });
 
@@ -209,7 +224,13 @@ describe("MonotonicPath public methods", () => {
         coordinateFactory.create(1, 1),
       );
       expect(
-        () => new MonotonicPath(emptyCoords, step, area, areaFactory),
+        () => new MonotonicPath(
+          emptyCoords,
+          step,
+          area,
+          areaFactory,
+          segmentFactory,
+        ),
       ).toThrow(RangeError);
     });
   });
