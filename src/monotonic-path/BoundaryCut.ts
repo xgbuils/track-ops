@@ -1,5 +1,9 @@
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 
+export type BoundaryCutLocation =
+  | { kind: "vertex"; index: number }
+  | { kind: "segment"; beforeIndex: number; afterIndex: number };
+
 export class BoundaryCut {
   #coord: Coordinate;
   #atIndex: number | null;
@@ -34,15 +38,18 @@ export class BoundaryCut {
     return this.#coord;
   }
 
-  atIndex(): number | null {
-    return this.#atIndex;
-  }
+  location(): BoundaryCutLocation {
+    if (this.#atIndex !== null) {
+      return { kind: "vertex", index: this.#atIndex };
+    }
+    if (this.#beforeIndex !== null && this.#afterIndex !== null) {
+      return {
+        kind: "segment",
+        beforeIndex: this.#beforeIndex,
+        afterIndex: this.#afterIndex,
+      };
+    }
 
-  beforeIndex(): number | null {
-    return this.#beforeIndex;
-  }
-
-  afterIndex(): number | null {
-    return this.#afterIndex;
+    throw new RangeError("A path cut must identify a path index or segment.");
   }
 }

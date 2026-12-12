@@ -1,0 +1,18 @@
+{
+  "reporters": ["console", "json"],
+  "ignore": [
+    "**/*.spec.ts",
+    "**/*.test.ts",
+    "**/*.d.ts",
+    "**/node_modules/**",
+    "**/dist/**"
+  ],
+  "minLines": 5,
+  "minTokens": 40,
+  "maxGapLines": 2,
+  "minNodes": 20,
+  "similarity": 0.8,
+  "ignoreIdentifiers": "consistent",
+  "format": ["typescript"],
+  "path": ["src"]
+}

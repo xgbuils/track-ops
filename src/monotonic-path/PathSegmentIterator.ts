@@ -35,28 +35,23 @@ export class PathSegmentIterator
   }
 
   #cursorAtCut(cut: BoundaryCut): SegmentCursor {
-    const beforeIndex = cut.beforeIndex();
-    const afterIndex = cut.afterIndex();
-    if (beforeIndex !== null && afterIndex !== null) {
+    const location = cut.location();
+    if (location.kind === "segment") {
       return new SegmentCursor(
         cut.coord(),
-        this.#path.get(afterIndex),
-        beforeIndex,
-        afterIndex,
+        this.#path.get(location.afterIndex),
+        location.beforeIndex,
+        location.afterIndex,
         this.#segmentFactory,
       );
     }
 
-    const index = cut.atIndex();
-    if (index === null) {
-      throw new RangeError("A path cut must identify a path index or segment.");
-    }
+    const index = location.index;
     if (index === this.#path.length - 1) {
-      const beforeIndex = index - 1;
       return new SegmentCursor(
-        this.#path.get(beforeIndex),
+        this.#path.get(index - 1),
         this.#path.get(index),
-        beforeIndex,
+        index - 1,
         index,
         this.#segmentFactory,
       );
@@ -70,4 +65,5 @@ export class PathSegmentIterator
       this.#segmentFactory,
     );
   }
+
 }

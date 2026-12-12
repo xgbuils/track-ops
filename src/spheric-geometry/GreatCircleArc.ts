@@ -1,8 +1,8 @@
+import { GreatCirclePlane } from "./GreatCirclePlane.ts";
 import { UnitVector3 } from "./UnitVector3.ts";
 import { Vector3 } from "./Vector3.ts";
 
 const ARC_MEMBERSHIP_TOLERANCE = 1e-12;
-const PARALLEL_NORMAL_TOLERANCE = Number.EPSILON * 8;
 
 export class GreatCircleArc {
   #start: UnitVector3;
@@ -22,17 +22,16 @@ export class GreatCircleArc {
   }
 
   project(point: UnitVector3, angularTolerance: number): UnitVector3 | null {
-    const normal = this.#start.cross(this.#end);
-    const normalLength = normal.magnitude();
+    const plane = this.#plane();
     const arcAngle = this.#angularLength();
 
-    if (normalLength === 0) {
+    if (plane.isDegenerate()) {
       return this.#start.dot(this.#end) > 0 ? this.#start : null;
     }
     if (arcAngle <= angularTolerance) return this.#start;
     if (Math.PI - arcAngle <= angularTolerance) return null;
 
-    const unitNormal = UnitVector3.normalized(normal);
+    const unitNormal = plane.unitNormal();
     const normalComponent = point.dot(unitNormal);
     const pointPosition = point.toPrimitive();
     const normalPosition = unitNormal.toPrimitive();
@@ -65,40 +64,16 @@ export class GreatCircleArc {
     return UnitVector3.normalized(midpoint);
   }
 
-  angleTo(other: GreatCircleArc): number {
-    const firstNormal = this.#start.cross(this.#end);
-    const secondNormal = other.#start.cross(other.#end);
-    const firstLength = firstNormal.magnitude();
-    const secondLength = secondNormal.magnitude();
-    if (firstLength === 0 || secondLength === 0) return Infinity;
+  #plane(): GreatCirclePlane {
+    return new GreatCirclePlane(this.#start.cross(this.#end));
+  }
 
-    const cosine = Math.min(
-      1,
-      Math.abs(firstNormal.dot(secondNormal) / (firstLength * secondLength)),
-    );
-    return Math.acos(cosine);
+  angleTo(other: GreatCircleArc): number {
+    return this.#plane().angleTo(other.#plane());
   }
 
   planeIntersections(other: GreatCircleArc): Array<UnitVector3> {
-    const firstNormal = this.#start.cross(this.#end);
-    const secondNormal = other.#start.cross(other.#end);
-    const firstLength = firstNormal.magnitude();
-    const secondLength = secondNormal.magnitude();
-    if (firstLength === 0 || secondLength === 0) return [];
-
-    const intersectionAxis = firstNormal.cross(secondNormal);
-    if (
-      intersectionAxis.magnitude()
-        <= firstLength * secondLength * PARALLEL_NORMAL_TOLERANCE
-    ) {
-      return [];
-    }
-
-    const candidate = UnitVector3.normalized(intersectionAxis);
-    return [
-      candidate,
-      candidate.opposite(),
-    ];
+    return this.#plane().intersectionWith(other.#plane());
   }
 
   contains(point: UnitVector3): boolean {

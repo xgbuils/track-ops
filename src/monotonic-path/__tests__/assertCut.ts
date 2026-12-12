@@ -65,22 +65,18 @@ function toSegmentCursor(
   path: MonotonicPath,
   segmentFactory: SegmentFactory,
 ): SegmentCursor {
-  const beforeIndex = cut.beforeIndex();
-  const afterIndex = cut.afterIndex();
-  if (beforeIndex !== null && afterIndex !== null) {
+  const location = cut.location();
+  if (location.kind === "segment") {
     return new SegmentCursor(
       cut.coord(),
-      path.get(afterIndex),
-      beforeIndex,
-      afterIndex,
+      path.get(location.afterIndex),
+      location.beforeIndex,
+      location.afterIndex,
       segmentFactory,
     );
   }
 
-  const index = cut.atIndex();
-  if (index === null) {
-    throw new RangeError("A path cut must identify a path index or segment.");
-  }
+  const index = location.index;
   if (index === path.length - 1) {
     return new SegmentCursor(
       path.get(index - 1),

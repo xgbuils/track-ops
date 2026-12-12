@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ignoredDirectories = new Set([".git", "node_modules", "coverage"]);
+const architectureTestDirectories = new Set(["src/__tests__"]);
 const testFiles = [];
 
 async function collectTestFiles(directory) {
@@ -29,6 +30,10 @@ for (const testFile of testFiles) {
   const testDirectory = dirname(testFile);
   if (testDirectory.split(/[\\/]/).at(-1) !== "__tests__") {
     errors.push(`${relative(projectRoot, testFile)} must be inside a __tests__ directory.`);
+    continue;
+  }
+
+  if (architectureTestDirectories.has(relative(projectRoot, testDirectory))) {
     continue;
   }
 
