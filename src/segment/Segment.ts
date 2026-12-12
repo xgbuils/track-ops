@@ -54,6 +54,14 @@ export class Segment {
     return [this.#start.toPrimitive(), this.#end.toPrimitive()];
   }
 
+  first(): Coordinate {
+    return this.#start;
+  }
+
+  last(): Coordinate {
+    return this.#end;
+  }
+
   isDegenerated(): boolean {
     return this.#start.isEqual(this.#end);
   }

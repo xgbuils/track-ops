@@ -2,6 +2,7 @@ import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import type { Segment } from "../segment/Segment.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
+import { InnerPathCuts } from "./InnerPathCuts.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
 
 export class SegmentCursor {
@@ -41,7 +42,7 @@ export class SegmentCursor {
     );
   }
 
-  cutAtCoordinate(
+  #cutAtCoordinate(
     path: MonotonicPath,
     coord: Coordinate,
   ): BoundaryCut {
@@ -61,6 +62,13 @@ export class SegmentCursor {
     }
 
     return BoundaryCut.between(this.#beforeIndex, this.#afterIndex, coord);
+  }
+
+  cutsAtSegment(path: MonotonicPath, segment: Segment): InnerPathCuts {
+    return new InnerPathCuts(
+      this.#cutAtCoordinate(path, segment.first()),
+      this.#cutAtCoordinate(path, segment.last()),
+    );
   }
 
   toSegment(): Segment {

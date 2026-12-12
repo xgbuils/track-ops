@@ -3,7 +3,7 @@ import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import type { ToleranceAreaFactory } from "../area/ToleranceAreaFactory.ts";
 import type { Area } from "../area/Area.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
-import { InnerPathCuts } from "./InnerPathCuts.ts";
+import type { InnerPathCuts } from "./InnerPathCuts.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
 import { PathSegmentIterator } from "./PathSegmentIterator.ts";
 
@@ -92,31 +92,8 @@ export class OverlappedPathFinder {
       const intersection = segmentA.intersection(segmentB);
 
       if (intersection !== null && !intersection.isDegenerated()) {
-        const [start, end] = intersection.toPrimitive();
-        const startA = this.#coordinateFactory.create(
-          start.longitude,
-          start.latitude,
-        );
-        const endA = this.#coordinateFactory.create(
-          end.longitude,
-          end.latitude,
-        );
-        const startB = this.#coordinateFactory.create(
-          start.longitude,
-          start.latitude,
-        );
-        const endB = this.#coordinateFactory.create(
-          end.longitude,
-          end.latitude,
-        );
-        const cutsA = new InnerPathCuts(
-          cursorA.cutAtCoordinate(pathA, startA),
-          cursorA.cutAtCoordinate(pathA, endA),
-        );
-        const cutsB = new InnerPathCuts(
-          cursorB.cutAtCoordinate(pathB, startB),
-          cursorB.cutAtCoordinate(pathB, endB),
-        );
+        const cutsA = cursorA.cutsAtSegment(pathA, intersection);
+        const cutsB = cursorB.cutsAtSegment(pathB, intersection);
         this.#appendOverlap(overlappingPathCuts, cutsA, cutsB);
       }
 
