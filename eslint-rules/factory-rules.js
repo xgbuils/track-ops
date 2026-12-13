@@ -4,6 +4,27 @@ function associatedTypeName(className) {
   return tokens && tokens.length > 0 ? tokens[tokens.length - 1] : base;
 }
 
+function associatedTypeNames(className) {
+  const base = className.replace(/Factory$/, "");
+  const names = [];
+  if (base !== "") {
+    names.push(base);
+  }
+
+  const tokens = base.match(/[A-Z][a-z0-9]*/g);
+  if (tokens !== null && tokens.length > 0) {
+    const last = tokens[tokens.length - 1];
+    if (!names.includes(last)) {
+      names.push(last);
+    }
+  }
+
+  if (names.length === 0) {
+    names.push(base);
+  }
+  return names;
+}
+
 function typeReferenceName(node) {
   if (node.type === "TSTypeReference" && node.typeName?.type === "Identifier") {
     return node.typeName.name;
@@ -22,9 +43,9 @@ export const factoryReturnAssociatedType = {
       notCreateMethod:
         "Factory methods must be named 'create' or start with 'create'. Rename '{{name}}'.",
       missingReturnType:
-        "Factory method '{{name}}' must declare an explicit return type of '{{expected}}'.",
+        "Factory method '{{name}}' must declare an explicit return type of {{expected}}.",
       wrongReturnType:
-        "Factory method '{{name}}' must return '{{expected}}', not '{{actual}}'. Change the return type to '{{expected}}'.",
+        "Factory method '{{name}}' must return {{expected}}, not '{{actual}}'.",
     },
     schema: [],
   },
@@ -33,7 +54,10 @@ export const factoryReturnAssociatedType = {
       const className = node.id?.name;
       if (!className?.endsWith("Factory")) return;
 
-      const expected = associatedTypeName(className);
+      const allowedTypeNames = associatedTypeNames(className);
+      const expected = allowedTypeNames
+        .map((name) => `'${name}'`)
+        .join(" or ");
       for (const member of node.body.body) {
         if (member.type !== "MethodDefinition" || member.kind !== "method") {
           continue;
@@ -61,7 +85,7 @@ export const factoryReturnAssociatedType = {
 
         const actual = typeReferenceName(returnNode)
           ?? context.sourceCode.getText(returnNode);
-        if (actual !== expected) {
+        if (!allowedTypeNames.includes(actual)) {
           context.report({
             node: member,
             messageId: "wrongReturnType",
