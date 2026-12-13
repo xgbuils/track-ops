@@ -841,9 +841,10 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
           `${analysis.foreignAccesses} foreign member accesses`,
         ],
         guidance: [
-          "check if a parameter duplicates an existing field; prefer reading the field",
-          "otherwise consider turning a parameter into a private field",
-          "or check whether the parameters form a value object with its own logic",
+          "check whether a parameter duplicates an existing field; if it does, drop the parameter and read the field instead",
+          "consider whether a parameter is genuine object state: promote it to a private field only if it should survive between calls. If it must be re-created or reset on every call, it is method state, so keep it as a parameter",
+          "identify the parameter the method actually acts on (its receiver) and the parameters it uses as inputs; if they form a domain concept, extract a class that owns this operation, with the receiver becoming the class state and the inputs becoming method arguments",
+          "Resolve the misplaced behavior with one of the three moves above; do not introduce a different refactoring.",
         ],
       });
     }
@@ -1198,7 +1199,7 @@ function renderWorstPrompt() {
   );
   lines.push("");
   lines.push(
-    "Deliver JSON: diagnosis, alternatives, recommendation, expected_lcom, verification.",
+    "Deliver a Markdown report with these sections: Diagnosis, Alternatives, Recommendation, Expected LCOM, Verification.",
   );
   lines.push(
     "Expected LCOM must be lower than current. Verification: npm run check, npm test, rerun analyzer, and review uncovered edge cases.",
