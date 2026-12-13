@@ -1,5 +1,5 @@
 import { dirname, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 async function loadExtractClassInfo() {
@@ -722,7 +722,44 @@ function passThroughFields(classInfo, methodsByKey, methodAnalysisByKey) {
   return { fields, forwarders };
 }
 
-function lcom96b(classInfo, methodsByKey, excludedFields = new Set()) {
+export function effectiveFieldsByMethod(
+  classInfo,
+  methodsByKey,
+  methodAnalysisByKey,
+) {
+  const methodNames = new Set(instanceMethodNames(classInfo, methodsByKey));
+  const analysisByName = new Map();
+  for (const method of classInfo.methods) {
+    const key = `${classInfo.filePath}:${classInfo.name}:${method.name}`;
+    const analysis = methodAnalysisByKey.get(key);
+    if (analysis !== undefined) analysisByName.set(method.name, analysis);
+  }
+
+  const resolve = (methodName, seen) => {
+    const analysis = analysisByName.get(methodName);
+    const fields = new Set(analysis?.ownFields ?? []);
+    for (const callee of analysis?.privateCallees ?? []) {
+      if (!methodNames.has(callee) || seen.has(callee)) continue;
+      seen.add(callee);
+      for (const field of resolve(callee, seen)) fields.add(field);
+      seen.delete(callee);
+    }
+    return fields;
+  };
+
+  const fieldsByMethod = new Map();
+  for (const methodName of methodNames) {
+    fieldsByMethod.set(methodName, resolve(methodName, new Set([methodName])));
+  }
+  return fieldsByMethod;
+}
+
+export function lcom96b(
+  classInfo,
+  methodsByKey,
+  excludedFields = new Set(),
+  methodAnalysisByKey = new Map(),
+) {
   const instanceMethods = new Set(instanceMethodNames(classInfo, methodsByKey));
   const methodCount = instanceMethods.size;
   const fields = classInfo.fields.filter((field) =>
@@ -731,10 +768,17 @@ function lcom96b(classInfo, methodsByKey, excludedFields = new Set()) {
   const fieldCount = fields.length;
   if (methodCount === 0 || fieldCount === 0) return 0;
 
+  const fieldsByMethod = effectiveFieldsByMethod(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
   const accessCounts = new Map(
     fields.map((field) => [
       field.name,
-      field.accessedBy.filter((method) => instanceMethods.has(method)).length,
+      [...fieldsByMethod.values()].filter((accessed) =>
+        accessed.has(field.name),
+      ).length,
     ]),
   );
   const missingAccesses = fields.reduce(
@@ -752,12 +796,13 @@ function normalizeExpressionText(text) {
     .trim();
 }
 
-function projectedLcomAfterRemoval(
+export function projectedLcomAfterRemoval(
   classInfo,
   methodsByKey,
   removedMethodNames,
   removedFieldNames,
   excludedFields = new Set(),
+  methodAnalysisByKey = new Map(),
 ) {
   const instanceMethods = new Set(instanceMethodNames(classInfo, methodsByKey));
   for (const name of removedMethodNames) instanceMethods.delete(name);
@@ -768,10 +813,17 @@ function projectedLcomAfterRemoval(
   const fieldCount = fields.length;
   if (methodCount === 0 || fieldCount === 0) return 0;
 
+  const fieldsByMethod = effectiveFieldsByMethod(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
   const accessCounts = new Map(
     fields.map((field) => [
       field.name,
-      field.accessedBy.filter((method) => instanceMethods.has(method)).length,
+      [...fieldsByMethod.entries()].filter(([method, accessed]) =>
+        instanceMethods.has(method) && accessed.has(field.name),
+      ).length,
     ]),
   );
   const missingAccesses = fields.reduce(
@@ -781,16 +833,23 @@ function projectedLcomAfterRemoval(
   return missingAccesses / (fieldCount * methodCount);
 }
 
-function cohesionComponents(
+export function cohesionComponents(
   classInfo,
   methodsByKey,
   excludedFields = new Set(),
+  methodAnalysisByKey = new Map(),
 ) {
   const methodNames = instanceMethodNames(classInfo, methodsByKey);
+  const effectiveFields = effectiveFieldsByMethod(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
   const fieldsByMethod = new Map(
-    classInfo.methods.map((method) => [
-      method.name,
-      method.accessedFields.filter((field) => !excludedFields.has(field)),
+    methodNames.map((method) => [
+      method,
+      [...(effectiveFields.get(method) ?? new Set())]
+        .filter((field) => !excludedFields.has(field)),
     ]),
   );
   const adjacency = new Map(
@@ -1054,7 +1113,7 @@ function clamp01(value) {
   return Math.min(1, Math.max(0, value));
 }
 
-function detectStructuralProblems(
+export function detectStructuralProblems(
   classInfo,
   methodsByKey,
   methodAnalysisByKey,
@@ -1140,6 +1199,7 @@ function detectStructuralProblems(
     classInfo,
     methodsByKey,
     excludedFields,
+    methodAnalysisByKey,
   );
   if (components.length >= 2) {
     problems.push({
@@ -1231,7 +1291,12 @@ function rankClasses(
       problems: allProblems,
       excludedFields,
       raw: {
-        cohesion: lcom96b(classInfo, methodsByKey, excludedFields),
+        cohesion: lcom96b(
+          classInfo,
+          methodsByKey,
+          excludedFields,
+          methodAnalysisByKey,
+        ),
         branches,
         size:
           classInfo.methods.length
@@ -1363,7 +1428,7 @@ function detectTechnicalCollaboratorProblem(
   return null;
 }
 
-function detectProblems(
+export function detectProblems(
   classInfo,
   methodsByKey,
   methodAnalysisByKey,
@@ -1391,10 +1456,6 @@ function detectProblems(
       line: methodsByKey.get(entry.key)?.line,
     }));
 
-  const methodMap = new Map(
-    methods.map((entry) => [entry.method.name, entry]),
-  );
-
   const readersByField = new Map();
   for (const entry of methods) {
     for (const read of entry.analysis.ownFieldReads) {
@@ -1410,21 +1471,11 @@ function detectProblems(
     methodAnalysisByKey,
   );
 
-  function effectiveOwnFields(methodName, seen = new Set()) {
-    const entry = methodMap.get(methodName);
-    if (entry === undefined || seen.has(methodName)) {
-      return new Set();
-    }
-    seen.add(methodName);
-
-    const fields = new Set(entry.analysis.ownFields);
-    for (const callee of entry.analysis.privateCallees) {
-      for (const field of effectiveOwnFields(callee, seen)) {
-        fields.add(field);
-      }
-    }
-    return fields;
-  }
+  const effectiveFields = effectiveFieldsByMethod(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
 
   for (const { method, analysis, isStatic, line } of methods) {
     const isPrivate = method.name.startsWith("#");
@@ -1456,7 +1507,7 @@ function detectProblems(
 
     if (
       !isStatic
-      && effectiveOwnFields(method.name).size === 0
+      && (effectiveFields.get(method.name)?.size ?? 0) === 0
       && analysis.foreignAccesses >= 1
     ) {
       problems.push({
@@ -1783,6 +1834,7 @@ function detectProblems(
         new Set([method.name]),
         exclusiveFields,
         passThrough.fields,
+        methodAnalysisByKey,
       ),
     });
   }
@@ -1978,6 +2030,7 @@ async function renderWorstPrompt() {
     classInfo,
     methodsByKey,
     excludedFields,
+    methodAnalysisByKey,
   )
     .filter((component) =>
       component.some((method) => relatedMethods.has(method)),
@@ -2167,6 +2220,7 @@ async function renderReport() {
       classInfo,
       methodsByKey,
       excludedFields,
+      methodAnalysisByKey,
     )) {
       const fields = classInfo.fields
         .filter((field) => !excludedFields.has(field.name))
@@ -2240,8 +2294,11 @@ function printHelp() {
   ].join("\n"));
 }
 
-if (showHelp) {
+const isMain = process.argv[1] !== undefined
+  && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMain && showHelp) {
   printHelp();
-} else {
+} else if (isMain) {
   await renderReport();
 }
