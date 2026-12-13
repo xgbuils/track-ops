@@ -39,6 +39,11 @@ const SEVERITY_WEIGHTS = {
   tramp_collaborator: 3,
   misplaced_behavior: 2,
 };
+const PROBLEM_PRIORITY = {
+  tramp_collaborator: 0,
+  misplaced_behavior: 1,
+  orchestrator: 2,
+};
 const GLOBAL_OBJECTS = new Set([
   "Array",
   "Math",
@@ -350,6 +355,8 @@ function buildTypeScriptData() {
   const fieldTypesByClass = new Map();
   const constructorAssignmentsByClass = new Map();
   const newCallSitesByType = new Map();
+  const interfaceMembersByFile = new Map();
+  const classMembersByKey = new Map();
 
   for (const sourceFile of program.getSourceFiles()) {
     if (sourceFile.isDeclarationFile) continue;
@@ -373,6 +380,19 @@ function buildTypeScriptData() {
           startLine: classStart.line + 1,
           endLine: classEnd.line + 1,
         });
+        const members = new Set();
+        for (const member of node.members) {
+          if (
+            !ts.isPropertyDeclaration(member)
+            && !ts.isMethodDeclaration(member)
+          ) {
+            continue;
+          }
+          if (member.name === undefined) continue;
+          const name = memberName(member.name);
+          if (name !== null) members.add(name.replace(/^#/, ""));
+        }
+        classMembersByKey.set(classKey, members);
 
         for (const member of node.members) {
           if (!ts.isMethodDeclaration(member) || member.name === undefined) {
@@ -482,6 +502,28 @@ function buildTypeScriptData() {
       ts.forEachChild(node, registerMethods);
     }
     registerMethods(sourceFile);
+  }
+
+  for (const sourceFile of program.getSourceFiles()) {
+    if (sourceFile.isDeclarationFile) continue;
+    if (!sourceFile.fileName.includes("/src/")) continue;
+
+    const filePath = toProjectPath(sourceFile.fileName);
+    const collectInterfaces = (node) => {
+      if (ts.isInterfaceDeclaration(node) && node.name !== undefined) {
+        const members = [];
+        for (const member of node.members) {
+          if (member.name === undefined) continue;
+          const name = memberName(member.name);
+          if (name !== null) members.push(name);
+        }
+        const list = interfaceMembersByFile.get(filePath) ?? [];
+        list.push({ name: node.name.text, members });
+        interfaceMembersByFile.set(filePath, list);
+      }
+      ts.forEachChild(node, collectInterfaces);
+    };
+    collectInterfaces(sourceFile);
   }
 
   for (const sourceFile of program.getSourceFiles()) {
@@ -622,6 +664,8 @@ function buildTypeScriptData() {
     fieldTypesByClass,
     constructorAssignmentsByClass,
     newCallSitesByType,
+    interfaceMembersByFile,
+    classMembersByKey,
   };
 }
 
@@ -1120,6 +1164,8 @@ function rankClasses(
   constructorAssignmentsByClass,
   newCallSitesByType,
   dependenciesByFile,
+  interfaceMembersByFile,
+  classMembersByKey,
 ) {
   const graph = buildFileDependencyGraph(dependenciesByFile);
   const cyclic = cyclicFiles(graph);
@@ -1139,6 +1185,8 @@ function rankClasses(
       fieldTypesByClass,
       constructorAssignmentsByClass,
       newCallSitesByType,
+      interfaceMembersByFile,
+      classMembersByKey,
     );
     const structuralProblems = detectStructuralProblems(
       classInfo,
@@ -1150,6 +1198,8 @@ function rankClasses(
     const allProblems = [...problems, ...structuralProblems].sort(
       (first, second) =>
         second.severity - first.severity
+        || (PROBLEM_PRIORITY[first.type] ?? 3)
+          - (PROBLEM_PRIORITY[second.type] ?? 3)
         || second.evidence.length - first.evidence.length
         || first.title.localeCompare(second.title),
     );
@@ -1184,6 +1234,9 @@ function rankClasses(
           (sum, problem) => sum + problem.severity,
           0,
         ),
+        technicalCollaborators: allProblems.filter(
+          (problem) => problem.type === "technical_collaborator",
+        ).length,
       },
     };
   });
@@ -1196,6 +1249,9 @@ function rankClasses(
   const smellsNorm = normalize(
     entries.map((entry) => entry.raw.smellSeverity),
   );
+  const adaptationNorm = normalize(
+    entries.map((entry) => entry.raw.technicalCollaborators),
+  );
 
   const ranked = entries.map((entry, index) => {
     const cohesion = entry.raw.cohesion;
@@ -1204,15 +1260,17 @@ function rankClasses(
     );
     const complexity = 0.5 * branchesNorm[index] + 0.5 * sizeNorm[index];
     const smells = smellsNorm[index];
+    const adaptation = adaptationNorm[index];
     const overall =
-      0.35 * cohesion
-      + 0.30 * coupling
+      0.30 * cohesion
+      + 0.25 * coupling
       + 0.20 * complexity
-      + 0.15 * smells;
+      + 0.15 * smells
+      + 0.10 * adaptation;
 
     return {
       ...entry,
-      subScores: { cohesion, coupling, complexity, smells },
+      subScores: { cohesion, coupling, complexity, smells, adaptation },
       overall,
     };
   });
@@ -1228,6 +1286,72 @@ function rankClasses(
   return ranked;
 }
 
+function detectTechnicalCollaboratorProblem(
+  classInfo,
+  fieldTypesByClass,
+  interfaceMembersByFile,
+  classMembersByKey,
+  newCallSitesByType,
+) {
+  const className = classInfo.name;
+  if (className.endsWith("Factory") || isTestFile(classInfo.filePath)) {
+    return null;
+  }
+
+  const constructionSites = (newCallSitesByType.get(className) ?? [])
+    .filter((site) => !isTestFile(site.filePath));
+  if (constructionSites.length !== 1) return null;
+
+  const site = constructionSites[0];
+  const producer = site.caller.includes(".")
+    ? site.caller.slice(0, site.caller.lastIndexOf("."))
+    : site.caller;
+  if (producer === "" || producer === className) return null;
+
+  const producerMembers = classMembersByKey.get(
+    `${site.filePath}:${producer}`,
+  );
+  if (producerMembers === undefined) return null;
+
+  const classKey = `${classInfo.filePath}:${className}`;
+  const fieldTypes = fieldTypesByClass.get(classKey) ?? new Map();
+  const localInterfaces = interfaceMembersByFile.get(classInfo.filePath) ?? [];
+
+  for (const interfaceInfo of localInterfaces) {
+    const referencedByFields = [...fieldTypes.entries()]
+      .filter(([, type]) => type === interfaceInfo.name)
+      .map(([field]) => field);
+    if (referencedByFields.length === 0) continue;
+
+    const mirrored = interfaceInfo.members.filter((member) =>
+      producerMembers.has(member),
+    );
+    if (mirrored.length !== interfaceInfo.members.length) continue;
+
+    return {
+      type: "technical_collaborator",
+      severity: 3,
+      title: "Technical collaborator (adapter over private state)",
+      label: "Class",
+      method: className,
+      methods: [],
+      line: site.line,
+      evidence: [
+        `${className} is only constructed by ${producer} (${site.filePath}:${site.line})`,
+        `${interfaceInfo.name} mirrors ${producer}: ${interfaceInfo.members.join(", ")}`,
+        `${className} stores ${referencedByFields.join(", ")} typed as ${interfaceInfo.name}`,
+      ],
+      guidance: [
+        `move the behavior back onto ${producer}, or onto the domain object the methods already receive`,
+        "do not introduce an adapter/mirror type to cross another class's private fields",
+        "prefer 'move behavior to the data it uses' over extracting an orchestrator",
+      ],
+    };
+  }
+
+  return null;
+}
+
 function detectProblems(
   classInfo,
   methodsByKey,
@@ -1237,6 +1361,8 @@ function detectProblems(
   fieldTypesByClass,
   constructorAssignmentsByClass,
   newCallSitesByType,
+  interfaceMembersByFile,
+  classMembersByKey,
 ) {
   const problems = [];
   const methods = classInfo.methods
@@ -1599,6 +1725,15 @@ function detectProblems(
     });
   }
 
+  const technicalCollaborator = detectTechnicalCollaboratorProblem(
+    classInfo,
+    fieldTypesByClass,
+    interfaceMembersByFile,
+    classMembersByKey,
+    newCallSitesByType,
+  );
+  if (technicalCollaborator !== null) problems.push(technicalCollaborator);
+
   return problems.sort((first, second) =>
     second.severity - first.severity
     || second.evidence.length - first.evidence.length
@@ -1629,6 +1764,8 @@ async function renderWorstPrompt() {
     fieldTypesByClass,
     constructorAssignmentsByClass,
     newCallSitesByType,
+    interfaceMembersByFile,
+    classMembersByKey,
   } = buildTypeScriptData();
   const ranking = rankClasses(
     classInfos,
@@ -1640,6 +1777,8 @@ async function renderWorstPrompt() {
     constructorAssignmentsByClass,
     newCallSitesByType,
     dependenciesByFile,
+    interfaceMembersByFile,
+    classMembersByKey,
   );
   const top = ranking[0];
   const { classInfo, excludedFields, problems, raw, subScores, overall } = top;
@@ -1652,9 +1791,16 @@ async function renderWorstPrompt() {
     ["coupling", subScores.coupling],
     ["complexity", subScores.complexity],
     ["smells", subScores.smells],
+    ["adaptation", subScores.adaptation],
   ].sort((first, second) => second[1] - first[1])[0][0];
+  const maxSeverity = problems.length === 0
+    ? 0
+    : Math.max(...problems.map((problem) => problem.severity));
+  const prioritizedProblems = problems.filter(
+    (problem) => problem.severity === maxSeverity,
+  );
   const relatedMethods = new Set(
-    problems.flatMap((problem) => problem.methods ?? []),
+    prioritizedProblems.flatMap((problem) => problem.methods ?? []),
   );
 
   const lines = [];
@@ -1669,10 +1815,10 @@ async function renderWorstPrompt() {
   );
   lines.push("");
   lines.push("Prioritized problems:");
-  if (problems.length === 0) {
+  if (prioritizedProblems.length === 0) {
     lines.push("  <none>");
   } else {
-    problems.forEach((problem, index) => {
+    prioritizedProblems.forEach((problem, index) => {
       const severity = problem.severity >= 3
         ? "HIGH"
         : problem.severity >= 2
@@ -1718,11 +1864,11 @@ async function renderWorstPrompt() {
   lines.push(`Overall quality score: ${overall.toFixed(3)} (higher is worse)`);
   lines.push(
     "  - cohesion: "
-    + `${subScores.cohesion.toFixed(3)} (weight 0.35)`,
+    + `${subScores.cohesion.toFixed(3)} (weight 0.30)`,
   );
   lines.push(
     "  - coupling: "
-    + `${subScores.coupling.toFixed(3)} (weight 0.30)`,
+    + `${subScores.coupling.toFixed(3)} (weight 0.25)`,
   );
   lines.push(
     "  - complexity: "
@@ -1731,6 +1877,10 @@ async function renderWorstPrompt() {
   lines.push(
     "  - smells: "
     + `${subScores.smells.toFixed(3)} (weight 0.15)`,
+  );
+  lines.push(
+    "  - adaptation: "
+    + `${subScores.adaptation.toFixed(3)} (weight 0.10)`,
   );
   lines.push(`Dominant dimension: ${dominantDimension}`);
 
@@ -1879,6 +2029,8 @@ async function renderReport() {
     constructorAssignmentsByClass,
     newCallSitesByType,
     dependenciesByFile,
+    interfaceMembersByFile,
+    classMembersByKey,
   } = buildTypeScriptData();
   const ranking = rankClasses(
     classInfos,
@@ -1890,6 +2042,8 @@ async function renderReport() {
     constructorAssignmentsByClass,
     newCallSitesByType,
     dependenciesByFile,
+    interfaceMembersByFile,
+    classMembersByKey,
   );
   const flaggedClasses = ranking.filter((entry) =>
     showAll || entry.overall >= threshold,
@@ -1908,6 +2062,11 @@ async function renderReport() {
     );
     process.stdout.write(`  Overall = ${overall.toFixed(3)}\n`);
     process.stdout.write(`  LCOM96b = ${raw.cohesion.toFixed(3)}\n`);
+    if (raw.technicalCollaborators > 0) {
+      process.stdout.write(
+        `  Technical collaborators: ${raw.technicalCollaborators}\n`,
+      );
+    }
     if (excludedFields.size > 0) {
       process.stdout.write(
         `  Pass-through fields: ${[...excludedFields].sort().join(", ")}\n`,
@@ -1975,15 +2134,18 @@ function printHelp() {
     "  -h, --help        Show this help and exit.",
     "",
     "Scoring:",
-    "  overall = 0.35 * cohesion + 0.30 * coupling + 0.20 * complexity",
-    "            + 0.15 * smells (each dimension normalized to 0..1).",
+    "  overall = 0.30 * cohesion + 0.25 * coupling + 0.20 * complexity",
+    "            + 0.15 * smells + 0.10 * adaptation (each dimension",
+    "            normalized to 0..1).",
     "  cohesion    = LCOM96b (field/method access fragmentation).",
     "  coupling    = dependency load (efferent/afferent) plus cycle penalty.",
     "  complexity  = decision branches and class size.",
     "  smells      = severity of detected OOP smells (orchestrator methods,",
     "                misplaced behavior, tramp collaborators, missing",
     "                abstractions, pass-through fields, hidden factories,",
+    "                technical collaborators (adapters over private state),",
     "                cycles, high coupling, fragmented cohesion, complexity).",
+    "  adaptation  = technical collaborators (adapters over private state).",
     "  --worst --prompt prints the worst-ranked class as an actionable prompt.",
     "",
   ].join("\n"));
