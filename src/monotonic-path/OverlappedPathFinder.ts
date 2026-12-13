@@ -1,9 +1,9 @@
 import type { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
-import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import type { ToleranceAreaFactory } from "../area/ToleranceAreaFactory.ts";
 import type { Area } from "../area/Area.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
+import type { MonotonicPathCursorFactory } from "./MonotonicPathCursorFactory.ts";
 import { PathSegmentIterator } from "./PathSegmentIterator.ts";
 import {
   OverlappingPathCutsBuilder,
@@ -13,16 +13,16 @@ import {
 export type { OverlappingPathCuts } from "./OverlappingPathCutsBuilder.ts";
 
 export class OverlappedPathFinder {
-  #segmentFactory: SegmentFactory;
+  #cursorFactory: MonotonicPathCursorFactory;
   #coordinateFactory: CoordinateFactory;
   #toleranceAreaFactory: ToleranceAreaFactory;
 
   constructor(
-    segmentFactory: SegmentFactory,
+    cursorFactory: MonotonicPathCursorFactory,
     coordinateFactory: CoordinateFactory,
     toleranceAreaFactory: ToleranceAreaFactory,
   ) {
-    this.#segmentFactory = segmentFactory;
+    this.#cursorFactory = cursorFactory;
     this.#coordinateFactory = coordinateFactory;
     this.#toleranceAreaFactory = toleranceAreaFactory;
   }
@@ -55,12 +55,12 @@ export class OverlappedPathFinder {
     const iteratorA = new PathSegmentIterator(
       pathA,
       startCutA,
-      this.#segmentFactory,
+      this.#cursorFactory,
     );
     const iteratorB = new PathSegmentIterator(
       pathB,
       startCutB,
-      this.#segmentFactory,
+      this.#cursorFactory,
     );
     let currentA = iteratorA.next();
     let currentB = iteratorB.next();

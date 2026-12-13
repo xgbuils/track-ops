@@ -7,6 +7,7 @@ import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import type { MonotonicPath } from "../MonotonicPath.ts";
 import { MonotonicPathBuilder } from "../MonotonicPathBuilder.ts";
+import { MonotonicPathCursorFactory } from "../MonotonicPathCursorFactory.ts";
 import {
   OverlappedPathFinder,
   type OverlappingPathCuts,
@@ -31,7 +32,7 @@ describe("OverlappedPathFinder", () => {
   );
   const listFactory = new ListFactory<Coordinate>();
   const finder = new OverlappedPathFinder(
-    segmentFactory,
+    new MonotonicPathCursorFactory(segmentFactory),
     coordinateFactory,
     toleranceAreaFactory,
   );

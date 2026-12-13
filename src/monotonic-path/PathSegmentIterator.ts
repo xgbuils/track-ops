@@ -1,23 +1,19 @@
 import type { BoundaryCut } from "./BoundaryCut.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
-import { MonotonicPathCursor } from "./MonotonicPathCursor.ts";
-import type { SegmentFactory } from "../segment/SegmentFactory.ts";
+import type { MonotonicPathCursor } from "./MonotonicPathCursor.ts";
+import type { MonotonicPathCursorFactory } from "./MonotonicPathCursorFactory.ts";
 
 export class PathSegmentIterator
   implements IterableIterator<MonotonicPathCursor>
 {
-  #path: MonotonicPath;
   #cursor: MonotonicPathCursor | null;
-  #segmentFactory: SegmentFactory;
 
   constructor(
     path: MonotonicPath,
     cut: BoundaryCut,
-    segmentFactory: SegmentFactory,
+    cursorFactory: MonotonicPathCursorFactory,
   ) {
-    this.#path = path;
-    this.#segmentFactory = segmentFactory;
-    this.#cursor = this.#cursorAtCut(cut);
+    this.#cursor = cursorFactory.create(path, cut);
   }
 
   [Symbol.iterator](): IterableIterator<MonotonicPathCursor> {
@@ -33,40 +29,4 @@ export class PathSegmentIterator
     this.#cursor = current.advance();
     return { done: false, value: current };
   }
-
-  #cursorAtCut(cut: BoundaryCut): MonotonicPathCursor {
-    const location = cut.location();
-    if (location.kind === "segment") {
-      return new MonotonicPathCursor(
-        this.#path,
-        cut.coord(),
-        this.#path.get(location.afterIndex),
-        location.beforeIndex,
-        location.afterIndex,
-        this.#segmentFactory,
-      );
-    }
-
-    const index = location.index;
-    if (index === this.#path.length - 1) {
-      return new MonotonicPathCursor(
-        this.#path,
-        this.#path.get(index - 1),
-        this.#path.get(index),
-        index - 1,
-        index,
-        this.#segmentFactory,
-      );
-    }
-
-    return new MonotonicPathCursor(
-      this.#path,
-      this.#path.get(index),
-      this.#path.get(index + 1),
-      index,
-      index + 1,
-      this.#segmentFactory,
-    );
-  }
-
 }

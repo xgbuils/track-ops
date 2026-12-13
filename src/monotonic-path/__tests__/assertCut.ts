@@ -3,7 +3,7 @@ import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import type { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { BoundaryCut } from "../BoundaryCut.ts";
 import type { MonotonicPath } from "../MonotonicPath.ts";
-import { MonotonicPathCursor } from "../MonotonicPathCursor.ts";
+import { MonotonicPathCursorFactory } from "../MonotonicPathCursorFactory.ts";
 
 function isBoundaryCut(value: Coordinate | BoundaryCut): value is BoundaryCut {
   return value instanceof BoundaryCut;
@@ -14,7 +14,10 @@ export function assertCut(
   path: MonotonicPath,
   segmentFactory: SegmentFactory,
 ) {
-  const cursor = toMonotonicPathCursor(cut, path, segmentFactory);
+  const cursor = new MonotonicPathCursorFactory(segmentFactory).create(
+    path,
+    cut,
+  );
 
   const toHaveEqualCoord = (coordinateOrCut: Coordinate | BoundaryCut): void => {
     const coordinate = isBoundaryCut(coordinateOrCut)
@@ -58,43 +61,4 @@ export function assertCut(
 
     toHaveEqualCoord,
   };
-}
-
-function toMonotonicPathCursor(
-  cut: BoundaryCut,
-  path: MonotonicPath,
-  segmentFactory: SegmentFactory,
-): MonotonicPathCursor {
-  const location = cut.location();
-  if (location.kind === "segment") {
-    return new MonotonicPathCursor(
-      path,
-      cut.coord(),
-      path.get(location.afterIndex),
-      location.beforeIndex,
-      location.afterIndex,
-      segmentFactory,
-    );
-  }
-
-  const index = location.index;
-  if (index === path.length - 1) {
-    return new MonotonicPathCursor(
-      path,
-      path.get(index - 1),
-      path.get(index),
-      index - 1,
-      index,
-      segmentFactory,
-    );
-  }
-
-  return new MonotonicPathCursor(
-    path,
-    path.get(index),
-    path.get(index + 1),
-    index,
-    index + 1,
-    segmentFactory,
-  );
 }
