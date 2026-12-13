@@ -16,6 +16,7 @@ const showDataClumps = process.argv.includes("--data-clumps");
 const skipTests = process.argv.includes("--skip-tests");
 const showWorstPrompt = process.argv.includes("--worst")
   && process.argv.includes("--prompt");
+const showHelp = process.argv.includes("--help") || process.argv.includes("-h");
 const DETECTOR_THRESHOLDS = {
   branches: 4,
   privateCallees: 3,
@@ -841,10 +842,9 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
           `${analysis.foreignAccesses} foreign member accesses`,
         ],
         guidance: [
-          "check whether a parameter duplicates an existing field; if it does, drop the parameter and read the field instead",
-          "consider whether a parameter is genuine object state: promote it to a private field only if it should survive between calls. If it must be re-created or reset on every call, it is method state, so keep it as a parameter",
-          "identify the parameter the method actually acts on (its receiver) and the parameters it uses as inputs; if they form a domain concept, extract a class that owns this operation, with the receiver becoming the class state and the inputs becoming method arguments",
-          "Resolve the misplaced behavior with one of the three moves above; do not introduce a different refactoring.",
+          "decide in order: 1) if a parameter duplicates an existing field, drop the parameter and read the field instead; 2) else, if a parameter is object state that should survive between calls, promote it to a private field (if it is re-created or reset on every call, it is method state, so keep it as a parameter); 3) else, extract a class that owns the operation",
+          "for move 3: make the parameter the method actually acts on (its receiver) the class state, and make the remaining inputs method arguments",
+          "apply exactly one of these three moves, in order; do not introduce a different refactoring.",
         ],
       });
     }
@@ -1048,6 +1048,10 @@ function renderWorstPrompt() {
     "Objective: reduce the class LCOM without changing observable behavior (same inputs -> same results).",
   );
   lines.push("");
+  lines.push(
+    "Scope: single step. Resolve only the top prioritized problem, then stop; do not continue to the next class.",
+  );
+  lines.push("");
   lines.push("Prioritized problems:");
   if (problems.length === 0) {
     lines.push("  <none>");
@@ -1087,6 +1091,9 @@ function renderWorstPrompt() {
     );
   }
   lines.push(`Current LCOM96b: ${score.toFixed(3)}`);
+  lines.push(
+    "LCOM96b = sum over fields of (methodCount - accessCount) / (fieldCount * methodCount); lower is better and 0 is fully cohesive.",
+  );
 
   lines.push("Method-field components:");
   const relatedComponents = cohesionComponents(
@@ -1195,14 +1202,14 @@ function renderWorstPrompt() {
 
   lines.push("");
   lines.push(
-    "Constraints: identical observable behavior; tests green (migrate callers if API changes); ESLint; no cycles.",
+    "Constraints: identical observable behavior; tests green (migrate callers if API changes); ESLint; no cycles; follow docs/code-conventions.md.",
   );
   lines.push("");
   lines.push(
     "Deliver a Markdown report with these sections: Diagnosis, Alternatives, Recommendation, Expected LCOM, Verification.",
   );
   lines.push(
-    "Expected LCOM must be lower than current. Verification: npm run check, npm test, rerun analyzer, and review uncovered edge cases.",
+    "Expected LCOM must be lower than current. Verification: npm run check, npm test, rerun analyzer, review uncovered edge cases, and add focused tests for any new class you introduce.",
   );
 
   process.stdout.write(lines.join("\n"));
@@ -1299,4 +1306,37 @@ function renderReport() {
   }
 }
 
-renderReport();
+function printHelp() {
+  process.stdout.write([
+    "Usage: npm run analyze:cohesion -- [options]",
+    "",
+    "Analyzes TypeScript classes and reports cohesion problems. With no",
+    "options it lists every class whose LCOM96b is at or above the threshold,",
+    "sorted from worst to best.",
+    "",
+    "Options:",
+    "  --threshold=<n>   Show classes with LCOM96b >= <n>. Default: 0.8.",
+    "  --all             Show every class, ignoring the threshold.",
+    "  --data-clumps     Report field data clumps and parameter data clumps.",
+    "  --skip-tests      Exclude test files from the parameter data clumps report.",
+    "  --worst --prompt  Print the worst-ranked class as a prompt to follow.",
+    "                    Both flags must be used together.",
+    "  -h, --help        Show this help and exit.",
+    "",
+    "Scoring:",
+    "  LCOM96b = sum over fields of (methodCount - accessCount)",
+    "            / (fieldCount * methodCount).",
+    "  0 means every method accesses every field (fully cohesive); higher",
+    "  values mean more disconnected methods. The analyzer also detects",
+    "  specific smells (misplaced behavior, orchestrator methods, tramp",
+    "  collaborators, missing abstractions, pass-through fields) and shows",
+    "  them in the --worst --prompt output.",
+    "",
+  ].join("\n"));
+}
+
+if (showHelp) {
+  printHelp();
+} else {
+  renderReport();
+}
