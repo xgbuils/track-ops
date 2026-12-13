@@ -3,6 +3,16 @@ import { GreatCircleArc } from "../GreatCircleArc.ts";
 import { fromUnitVector, toUnitVector } from "../SphericalCoordinates.ts";
 
 describe("GreatCircleArc", () => {
+  it("builds an arc between two geographic positions", () => {
+    const arc = GreatCircleArc.fromPositions(
+      { longitude: 0, latitude: 0 },
+      { longitude: 90, latitude: 0 },
+    );
+    const [start, end] = arc.endpoints();
+
+    expect(start.angularDistance(end)).toBeCloseTo(Math.PI / 2, 12);
+  });
+
   it("returns the two antipodal intersections of the underlying great circles", () => {
     const equator = new GreatCircleArc(
       toUnitVector({ longitude: 0, latitude: 0 }),

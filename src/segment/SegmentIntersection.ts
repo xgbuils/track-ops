@@ -1,7 +1,7 @@
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import { Angle } from "../spheric-geometry/Angle.ts";
 import { ArcSpan } from "../spheric-geometry/ArcSpan.ts";
-import type { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
+import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
 import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 import type { Segment, SegmentConfig } from "./Segment.ts";
 
@@ -54,8 +54,14 @@ export class SegmentIntersection {
     this.#config = config;
     const [firstStart, firstEnd] = first.toPair();
     const [secondStart, secondEnd] = second.toPair();
-    this.#firstArc = firstStart.arcWith(firstEnd);
-    this.#secondArc = secondStart.arcWith(secondEnd);
+    this.#firstArc = GreatCircleArc.fromPositions(
+      firstStart.toPrimitive(),
+      firstEnd.toPrimitive(),
+    );
+    this.#secondArc = GreatCircleArc.fromPositions(
+      secondStart.toPrimitive(),
+      secondEnd.toPrimitive(),
+    );
   }
 
   resolve(): [Coordinate, Coordinate] | null {

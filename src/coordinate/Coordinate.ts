@@ -47,18 +47,14 @@ export class Coordinate {
   }
 
   midpointWith(coord: Coordinate): Coordinate {
-    const midpoint = this.arcWith(coord).midpoint();
+    const midpoint = GreatCircleArc.fromPositions(
+      this.toPrimitive(),
+      coord.toPrimitive(),
+    ).midpoint();
     if (midpoint === null) return this;
 
     const position = fromUnitVector(midpoint);
     return this.#coordinateAt(position.longitude, position.latitude);
-  }
-
-  arcWith(coord: Coordinate): GreatCircleArc {
-    return new GreatCircleArc(
-      toUnitVector(this.toPrimitive()),
-      toUnitVector(coord.toPrimitive()),
-    );
   }
 
   projectToSegment(segment: Segment): Coordinate | null {

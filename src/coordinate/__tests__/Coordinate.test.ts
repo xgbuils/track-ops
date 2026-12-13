@@ -33,15 +33,6 @@ describe("Coordinate", () => {
     );
   });
 
-  it("builds a great-circle arc between two coordinates", () => {
-    const first = new Coordinate(0, 0, EARTH_RADIUS, 10);
-    const second = new Coordinate(90, 0, EARTH_RADIUS, 10);
-
-    const [start, end] = first.arcWith(second).endpoints();
-
-    expect(start.angularDistance(end)).toBeCloseTo(Math.PI / 2, 12);
-  });
-
   it("returns latitude and longitude tolerances in degrees", () => {
     const tolerance = 100;
     const equator = new Coordinate(0, 0, EARTH_RADIUS, tolerance);

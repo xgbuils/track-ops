@@ -1,4 +1,8 @@
 import { GreatCirclePlane } from "./GreatCirclePlane.ts";
+import {
+  type GeographicPosition,
+  toUnitVector,
+} from "./SphericalCoordinates.ts";
 import { UnitVector3 } from "./UnitVector3.ts";
 import { Vector3 } from "./Vector3.ts";
 
@@ -11,6 +15,13 @@ export class GreatCircleArc {
   constructor(start: UnitVector3, end: UnitVector3) {
     this.#start = start;
     this.#end = end;
+  }
+
+  static fromPositions(
+    start: GeographicPosition,
+    end: GeographicPosition,
+  ): GreatCircleArc {
+    return new GreatCircleArc(toUnitVector(start), toUnitVector(end));
   }
 
   endpoints(): [UnitVector3, UnitVector3] {
