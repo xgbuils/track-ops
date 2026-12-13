@@ -151,6 +151,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
     foreignAccesses: 0,
     argumentTuples: [],
     parameterReceivers: [],
+    constructedTypes: new Set(),
   };
 
   const parameters = new Map(
@@ -252,6 +253,9 @@ function analyzeMethodBody(method, sourceFile, checker) {
 
     if (ts.isNewExpression(node)) {
       const constructedType = newExpressionTypeName(node, checker);
+      if (constructedType !== null) {
+        analysis.constructedTypes.add(constructedType);
+      }
       walk(node.expression, newArgumentType);
       for (const typeArgument of node.typeArguments ?? []) {
         walk(typeArgument, newArgumentType);
@@ -275,6 +279,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
     foreignAccesses: analysis.foreignAccesses,
     argumentTuples: analysis.argumentTuples,
     parameterReceivers: analysis.parameterReceivers,
+    constructedTypes: [...analysis.constructedTypes],
   };
 }
 
@@ -332,6 +337,9 @@ function buildTypeScriptData() {
   const classLocationsByKey = new Map();
   const dependenciesByFile = new Map();
   const methodAnalysisByKey = new Map();
+  const fieldTypesByClass = new Map();
+  const constructorAssignmentsByClass = new Map();
+  const newCallSitesByType = new Map();
 
   for (const sourceFile of program.getSourceFiles()) {
     if (sourceFile.isDeclarationFile) continue;
@@ -393,6 +401,72 @@ function buildTypeScriptData() {
             }
           }
         }
+
+        const fieldTypes = new Map();
+        for (const member of node.members) {
+          if (!ts.isPropertyDeclaration(member) || member.name === undefined) {
+            continue;
+          }
+          const fieldName = memberName(member.name);
+          if (fieldName === null) continue;
+          fieldTypes.set(
+            fieldName,
+            member.type !== undefined
+              ? member.type.getText(sourceFile)
+              : checker.typeToString(
+                  checker.getTypeAtLocation(member.name),
+                ) || "unknown",
+          );
+        }
+        fieldTypesByClass.set(classKey, fieldTypes);
+
+        const constructorAssignments = [];
+        for (const member of node.members) {
+          if (!ts.isConstructorDeclaration(member)) continue;
+
+          const collectConstructorAssignments = (bodyNode) => {
+            if (isFunctionLike(bodyNode) && bodyNode !== member) return;
+
+            if (
+              ts.isBinaryExpression(bodyNode)
+              && bodyNode.operatorToken.kind === ts.SyntaxKind.EqualsToken
+            ) {
+              const left = bodyNode.left;
+              const right = bodyNode.right;
+              if (
+                ts.isPropertyAccessExpression(left)
+                && left.expression.kind === ts.SyntaxKind.ThisKeyword
+                && ts.isPrivateIdentifier(left.name)
+              ) {
+                const fieldName = left.name.text;
+                let calleeName = null;
+                if (
+                  ts.isCallExpression(right)
+                  && ts.isPropertyAccessExpression(right.expression)
+                  && right.expression.expression.kind
+                    === ts.SyntaxKind.ThisKeyword
+                  && ts.isPrivateIdentifier(right.expression.name)
+                ) {
+                  calleeName = right.expression.name.text;
+                }
+                if (calleeName !== null) {
+                  const line = sourceFile.getLineAndCharacterOfPosition(
+                    bodyNode.getStart(sourceFile),
+                  ).line + 1;
+                  constructorAssignments.push({
+                    fieldName,
+                    calleeName,
+                    line,
+                  });
+                }
+              }
+            }
+
+            ts.forEachChild(bodyNode, collectConstructorAssignments);
+          };
+          collectConstructorAssignments(member.body ?? member);
+        }
+        constructorAssignmentsByClass.set(classKey, constructorAssignments);
       }
 
       ts.forEachChild(node, registerMethods);
@@ -466,6 +540,34 @@ function buildTypeScriptData() {
     if (sourceFile.isDeclarationFile) continue;
     if (!sourceFile.fileName.includes("/src/")) continue;
 
+    function registerNewCallSites(node) {
+      if (ts.isNewExpression(node)) {
+        const typeName = newExpressionTypeName(node, checker);
+        if (typeName !== null) {
+          const line = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          ).line + 1;
+          const sites = newCallSitesByType.get(typeName) ?? [];
+          sites.push({
+            filePath: toProjectPath(sourceFile.fileName),
+            line,
+            caller: enclosingCallable(sourceFile, node),
+            argumentsText: (node.arguments ?? []).map((argument) =>
+              argument.getText(sourceFile),
+            ),
+          });
+          newCallSitesByType.set(typeName, sites);
+        }
+      }
+      ts.forEachChild(node, registerNewCallSites);
+    }
+    registerNewCallSites(sourceFile);
+  }
+
+  for (const sourceFile of program.getSourceFiles()) {
+    if (sourceFile.isDeclarationFile) continue;
+    if (!sourceFile.fileName.includes("/src/")) continue;
+
     function registerParameterGroup(node) {
       const isCallable = ts.isMethodDeclaration(node)
         || ts.isFunctionDeclaration(node)
@@ -504,6 +606,9 @@ function buildTypeScriptData() {
     classLocationsByKey,
     dependenciesByFile,
     methodAnalysisByKey,
+    fieldTypesByClass,
+    constructorAssignmentsByClass,
+    newCallSitesByType,
   };
 }
 
@@ -554,6 +659,43 @@ function lcom96b(classInfo, methodsByKey, excludedFields = new Set()) {
   const methodCount = instanceMethods.size;
   const fields = classInfo.fields.filter((field) =>
     !excludedFields.has(field.name),
+  );
+  const fieldCount = fields.length;
+  if (methodCount === 0 || fieldCount === 0) return 0;
+
+  const accessCounts = new Map(
+    fields.map((field) => [
+      field.name,
+      field.accessedBy.filter((method) => instanceMethods.has(method)).length,
+    ]),
+  );
+  const missingAccesses = fields.reduce(
+    (sum, field) => sum + (methodCount - (accessCounts.get(field.name) ?? 0)),
+    0,
+  );
+  return missingAccesses / (fieldCount * methodCount);
+}
+
+function normalizeExpressionText(text) {
+  return text
+    .replace(/^this\.#/, "")
+    .replace(/^this\./, "")
+    .replace(/^#/, "")
+    .trim();
+}
+
+function projectedLcomAfterRemoval(
+  classInfo,
+  methodsByKey,
+  removedMethodNames,
+  removedFieldNames,
+  excludedFields = new Set(),
+) {
+  const instanceMethods = new Set(instanceMethodNames(classInfo, methodsByKey));
+  for (const name of removedMethodNames) instanceMethods.delete(name);
+  const methodCount = instanceMethods.size;
+  const fields = classInfo.fields.filter((field) =>
+    !excludedFields.has(field.name) && !removedFieldNames.has(field.name),
   );
   const fieldCount = fields.length;
   if (methodCount === 0 || fieldCount === 0) return 0;
@@ -770,7 +912,16 @@ function rankClasses(
     );
 }
 
-function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterGroups) {
+function detectProblems(
+  classInfo,
+  methodsByKey,
+  methodAnalysisByKey,
+  parameterGroups,
+  callSitesByKey,
+  fieldTypesByClass,
+  constructorAssignmentsByClass,
+  newCallSitesByType,
+) {
   const problems = [];
   const methods = classInfo.methods
     .map((method) => ({
@@ -789,6 +940,21 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
 
   const methodMap = new Map(
     methods.map((entry) => [entry.method.name, entry]),
+  );
+
+  const readersByField = new Map();
+  for (const entry of methods) {
+    for (const read of entry.analysis.ownFieldReads) {
+      const readers = readersByField.get(read.field) ?? new Set();
+      readers.add(entry.method.name);
+      readersByField.set(read.field, readers);
+    }
+  }
+
+  const passThrough = passThroughFields(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
   );
 
   function effectiveOwnFields(methodName, seen = new Set()) {
@@ -970,11 +1136,126 @@ function detectProblems(classInfo, methodsByKey, methodAnalysisByKey, parameterG
     });
   }
 
-  const passThrough = passThroughFields(
-    classInfo,
-    methodsByKey,
-    methodAnalysisByKey,
-  );
+  for (const entry of methods) {
+    const { method, analysis, isStatic, line } = entry;
+    if (isStatic || !method.name.startsWith("#")) continue;
+
+    const constructedTypes = [
+      ...new Set(
+        analysis.constructedTypes.filter((typeName) =>
+          !GLOBAL_OBJECTS.has(typeName) && typeName !== classInfo.name,
+        ),
+      ),
+    ];
+    if (constructedTypes.length === 0) continue;
+
+    const callSites = callSitesByKey.get(entry.key) ?? [];
+    const calledOnlyFromConstructor = callSites.length > 0
+      && callSites.every((site) =>
+        site.caller === `${classInfo.name}.constructor`,
+      );
+    if (!calledOnlyFromConstructor) continue;
+
+    const exclusiveFields = new Set(
+      analysis.ownFieldReads
+        .map((read) => read.field)
+        .filter((field) => {
+          const readers = readersByField.get(field) ?? new Set();
+          return readers.size === 1 && readers.has(method.name);
+        }),
+    );
+    if (exclusiveFields.size === 0) continue;
+
+    const classKey = `${classInfo.filePath}:${classInfo.name}`;
+    const fieldTypes = fieldTypesByClass.get(classKey) ?? new Map();
+    const constructorAssignments =
+      constructorAssignmentsByClass.get(classKey) ?? [];
+    const productFields = constructorAssignments
+      .filter((assignment) => assignment.calleeName === method.name)
+      .map((assignment) => ({
+        fieldName: assignment.fieldName,
+        type: fieldTypes.get(assignment.fieldName) ?? null,
+        consumers: [...(readersByField.get(assignment.fieldName) ?? new Set())]
+          .filter((reader) => reader !== method.name),
+      }))
+      .filter((assignment) => assignment.consumers.length > 0);
+
+    const strongSignal = exclusiveFields.size >= 2
+      && productFields.length > 0;
+    const evidence = [
+      `${method.name} is called only from the constructor (${callSites.length} call site${callSites.length === 1 ? "" : "s"})`,
+      `${[...exclusiveFields].sort().join(", ")} read only by ${method.name}`,
+      `constructs ${constructedTypes.join(", ")}`,
+    ];
+
+    if (productFields.length > 0) {
+      evidence.push(
+        productFields
+          .map((product) =>
+            `${product.fieldName}${product.type !== null ? ` (${product.type})` : ""} is assigned in the constructor and consumed by ${product.consumers.join(", ")}`,
+          )
+          .join("; "),
+      );
+    }
+
+    for (const typeName of constructedTypes) {
+      const sites = newCallSitesByType.get(typeName) ?? [];
+      if (sites.length < 2) continue;
+      const firstArguments = new Set(
+        sites.map((site) =>
+          normalizeExpressionText(site.argumentsText[0] ?? ""),
+        ),
+      );
+      const lastArguments = new Set(
+        sites.map((site) =>
+          normalizeExpressionText(
+            site.argumentsText[site.argumentsText.length - 1] ?? "",
+          ),
+        ),
+      );
+      const fixedParts = [];
+      if (firstArguments.size === 1) {
+        fixedParts.push(`${[...firstArguments][0]} first argument`);
+      }
+      if (lastArguments.size === 1) {
+        fixedParts.push(`${[...lastArguments][0]} last argument`);
+      }
+      if (fixedParts.length > 0) {
+        evidence.push(
+          `${typeName} is constructed ${sites.length} times with a fixed ${fixedParts.join(" and ")}`,
+        );
+      }
+      for (const site of sites) {
+        evidence.push(`  ${site.filePath}:${site.line} in ${site.caller}`);
+      }
+    }
+
+    problems.push({
+      type: "hidden_factory",
+      severity: strongSignal ? 3 : 2,
+      title: "Hidden factory (constructor-only helper)",
+      label: "Private helper",
+      method: method.name,
+      methods: [
+        method.name,
+        ...new Set(productFields.flatMap((product) => product.consumers)),
+      ],
+      line,
+      evidence,
+      guidance: [
+        `extract a ${constructedTypes[0]} factory that receives the sources of ${[...exclusiveFields].sort().join(", ")} via its constructor and exposes create(cut); inject it into ${classInfo.name} and delete ${method.name} and the exclusive fields`,
+        `or add a static ${constructedTypes[0]}.fromCut(...) and drop ${method.name} and the exclusive fields (keeps the sources as constructor parameters)`,
+      ],
+      expectedLcom: projectedLcomAfterRemoval(
+        classInfo,
+        methodsByKey,
+        new Set([method.name]),
+        exclusiveFields,
+        passThrough.fields,
+      ),
+    });
+  }
+
   if (passThrough.fields.size > 0) {
     const fieldForwarders = passThrough.forwarders
       .filter((forwarder) => passThrough.fields.has(forwarder.field));
@@ -1029,6 +1310,9 @@ async function renderWorstPrompt() {
     classLocationsByKey,
     dependenciesByFile,
     methodAnalysisByKey,
+    fieldTypesByClass,
+    constructorAssignmentsByClass,
+    newCallSitesByType,
   } = buildTypeScriptData();
   const ranking = rankClasses(
     classInfos,
@@ -1050,6 +1334,10 @@ async function renderWorstPrompt() {
     methodsByKey,
     methodAnalysisByKey,
     parameterGroups,
+    callSitesByKey,
+    fieldTypesByClass,
+    constructorAssignmentsByClass,
+    newCallSitesByType,
   );
   const relatedMethods = new Set(
     problems.flatMap((problem) => problem.methods ?? []),
@@ -1094,6 +1382,11 @@ async function renderWorstPrompt() {
         for (const hint of problem.guidance) {
           lines.push(`     - ${hint}`);
         }
+      }
+      if (problem.expectedLcom !== undefined) {
+        lines.push(
+          `   Expected LCOM96b: ${problem.expectedLcom.toFixed(3)}`,
+        );
       }
     });
   }
@@ -1344,8 +1637,8 @@ function printHelp() {
     "  0 means every method accesses every field (fully cohesive); higher",
     "  values mean more disconnected methods. The analyzer also detects",
     "  specific smells (misplaced behavior, orchestrator methods, tramp",
-    "  collaborators, missing abstractions, pass-through fields) and shows",
-    "  them in the --worst --prompt output.",
+    "  collaborators, missing abstractions, pass-through fields, hidden",
+    "  factories) and shows them in the --worst --prompt output.",
     "",
   ].join("\n"));
 }
