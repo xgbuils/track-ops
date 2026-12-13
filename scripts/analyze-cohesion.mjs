@@ -1,7 +1,19 @@
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { extractClassInfo } from "archunit";
+
+async function loadExtractClassInfo() {
+  const module = await import("archunit");
+  const extractClassInfo = module.extractClassInfo
+    ?? module.default?.extractClassInfo;
+  if (typeof extractClassInfo !== "function") {
+    throw new Error(
+      "The installed 'archunit' package does not export 'extractClassInfo'. "
+      + "It may expose a different API (for example 'extractGraph').",
+    );
+  }
+  return extractClassInfo;
+}
 
 const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const tsconfigPath = resolve(projectRoot, "tsconfig.json");
@@ -613,7 +625,8 @@ function cohesionComponents(
   return components;
 }
 
-function renderDataClumps() {
+async function renderDataClumps() {
+  const extractClassInfo = await loadExtractClassInfo();
   const classInfos = extractClassInfo();
   const { parameterGroups } = buildTypeScriptData();
 
@@ -1006,7 +1019,8 @@ function groupSitesByFile(sites) {
   return grouped;
 }
 
-function renderWorstPrompt() {
+async function renderWorstPrompt() {
+  const extractClassInfo = await loadExtractClassInfo();
   const classInfos = extractClassInfo();
   const {
     methodsByKey,
@@ -1216,17 +1230,18 @@ function renderWorstPrompt() {
   process.stdout.write("\n");
 }
 
-function renderReport() {
+async function renderReport() {
   if (showWorstPrompt) {
-    renderWorstPrompt();
+    await renderWorstPrompt();
     return;
   }
 
   if (showDataClumps) {
-    renderDataClumps();
+    await renderDataClumps();
     return;
   }
 
+  const extractClassInfo = await loadExtractClassInfo();
   const classInfos = extractClassInfo();
   const { methodsByKey, callSitesByKey, methodAnalysisByKey } =
     buildTypeScriptData();
@@ -1338,5 +1353,5 @@ function printHelp() {
 if (showHelp) {
   printHelp();
 } else {
-  renderReport();
+  await renderReport();
 }

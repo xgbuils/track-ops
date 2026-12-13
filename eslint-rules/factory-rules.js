@@ -20,11 +20,11 @@ export const factoryReturnAssociatedType = {
     },
     messages: {
       notCreateMethod:
-        "Factory method '{{name}}' must be named 'create' or start with 'create'.",
+        "Factory methods must be named 'create' or start with 'create'. Rename '{{name}}'.",
       missingReturnType:
-        "Factory method '{{name}}' must declare an explicit return type.",
+        "Factory method '{{name}}' must declare an explicit return type of '{{expected}}'.",
       wrongReturnType:
-        "Factory method '{{name}}' must return '{{expected}}', not '{{actual}}'.",
+        "Factory method '{{name}}' must return '{{expected}}', not '{{actual}}'. Change the return type to '{{expected}}'.",
     },
     schema: [],
   },
@@ -54,17 +54,18 @@ export const factoryReturnAssociatedType = {
           context.report({
             node: member,
             messageId: "missingReturnType",
-            data: { name },
+            data: { name, expected },
           });
           continue;
         }
 
-        const actual = typeReferenceName(returnNode);
+        const actual = typeReferenceName(returnNode)
+          ?? context.sourceCode.getText(returnNode);
         if (actual !== expected) {
           context.report({
             node: member,
             messageId: "wrongReturnType",
-            data: { name, expected, actual: actual ?? "unknown" },
+            data: { name, expected, actual },
           });
         }
       }
@@ -85,7 +86,7 @@ export const noFactoryInstantiationInNonFactory = {
     },
     messages: {
       factoryInstantiation:
-        "Only Factory classes may instantiate factories with 'new {{name}}'.",
+        "Only Factory classes may call 'new {{name}}'. Inject the factory through the constructor instead.",
     },
     schema: [],
   },
@@ -138,7 +139,7 @@ export const noDirectFactoryManagedInstantiation = {
     },
     messages: {
       directInstantiation:
-        "{{typeName}} may only be instantiated by itself or by its associated factory, not by {{enclosing}}.",
+        "{{typeName}} may only be instantiated by itself or by its associated factory, not by {{enclosing}}. Use {{factory}}.create(...) instead.",
     },
     schema: [],
   },
@@ -202,7 +203,11 @@ export const noDirectFactoryManagedInstantiation = {
         context.report({
           node,
           messageId: "directInstantiation",
-          data: { typeName, enclosing: enclosingClass },
+          data: {
+            typeName,
+            enclosing: enclosingClass,
+            factory: `${typeName}Factory`,
+          },
         });
       },
     };

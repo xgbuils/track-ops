@@ -72,7 +72,8 @@ export default tseslint.config(
         {
           selector:
             'ClassBody > MethodDefinition[kind="get"]:not([key.name="length"]):not([key.value="length"])',
-          message: 'Only the "length" getter is allowed in classes.',
+          message:
+            'Only the "length" getter is allowed in classes. Expose a method instead of a getter.',
         },
         {
           selector:

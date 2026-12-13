@@ -52,7 +52,7 @@ export const allowedMethodAccess = {
     }],
     messages: {
       forbiddenMethodAccess:
-        "Method '{{target}}.{{method}}' may only be called by: {{allowed}}.",
+        "Method '{{target}}.{{method}}' may only be called by: {{allowed}}. Move this call into one of those classes.",
     },
   },
   create(context) {
