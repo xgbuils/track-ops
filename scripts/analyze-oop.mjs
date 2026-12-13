@@ -38,11 +38,13 @@ const SEVERITY_WEIGHTS = {
   missing_abstraction: 2,
   tramp_collaborator: 3,
   misplaced_behavior: 2,
+  construction_data: 2,
 };
 const PROBLEM_PRIORITY = {
   tramp_collaborator: 0,
   misplaced_behavior: 1,
   orchestrator: 2,
+  construction_data: 3,
 };
 const GLOBAL_OBJECTS = new Set([
   "Array",
@@ -54,6 +56,15 @@ const GLOBAL_OBJECTS = new Set([
   "console",
   "process",
 ]);
+const PRIMITIVE_FIELD_TYPES = new Set(["number", "string", "boolean"]);
+
+function isConstructionTarget(className, typeName) {
+  return typeName !== null
+    && typeName !== undefined
+    && /^[A-Z]/.test(typeName)
+    && !GLOBAL_OBJECTS.has(typeName)
+    && typeName !== className;
+}
 
 function toProjectPath(fileName) {
   return relative(projectRoot, fileName).replaceAll("\\", "/");
@@ -1518,6 +1529,84 @@ function detectProblems(
         "inject the collaborator once via the constructor",
         "or move the methods that use it onto the collaborator (feature envy)",
         "check whether it should be grouped with other repeated parameters",
+      ],
+    });
+  }
+
+  const constructionSources = new Map();
+  if (
+    !classInfo.name.endsWith("Factory")
+    && !classInfo.name.endsWith("Builder")
+  ) {
+    const constructionReadsByField = new Map();
+    for (const entry of methods) {
+      for (const read of entry.analysis.ownFieldReads) {
+        const reads = constructionReadsByField.get(read.field) ?? [];
+        reads.push({
+          method: entry.method.name,
+          type: read.newArgumentType,
+          line: read.line,
+        });
+        constructionReadsByField.set(read.field, reads);
+      }
+    }
+
+    const classKey = `${classInfo.filePath}:${classInfo.name}`;
+    const fieldTypes = fieldTypesByClass.get(classKey) ?? new Map();
+    for (const [field, reads] of constructionReadsByField) {
+      if (
+        reads.length === 0
+        || !PRIMITIVE_FIELD_TYPES.has(fieldTypes.get(field) ?? "")
+        || !reads.every((read) =>
+          isConstructionTarget(classInfo.name, read.type)
+        )
+      ) {
+        continue;
+      }
+
+      const types = new Set(
+        reads
+          .map((read) => read.type)
+          .filter((typeName) =>
+            isConstructionTarget(classInfo.name, typeName)
+          ),
+      );
+      for (const typeName of types) {
+        const sources = constructionSources.get(typeName) ?? {
+          fields: [],
+        };
+        sources.fields.push({
+          field,
+          methods: reads.map((read) => read.method),
+          line: reads[0].line,
+        });
+        constructionSources.set(typeName, sources);
+      }
+    }
+  }
+
+  for (const [typeName, sources] of constructionSources) {
+    const fields = [...new Set(sources.fields.map((field) => field.field))];
+    problems.push({
+      type: "construction_data",
+      severity: SEVERITY_WEIGHTS.construction_data,
+      title: "Construction-only data (inject a factory)",
+      label: "Field",
+      method: fields.join(", "),
+      methods: [
+        ...new Set(sources.fields.flatMap((field) => field.methods)),
+      ],
+      line: sources.fields[0]?.line ?? null,
+      evidence: [
+        `${typeName} is the only consumer of this data`,
+        ...sources.fields.map((field) =>
+          `${field.field} is only read to construct ${typeName}`
+        ),
+      ],
+      guidance: [
+        `inject a ${typeName} factory that receives ${fields.join(", ")} via its constructor and exposes create(context)`,
+        "keep stable configuration in the factory constructor and per-call context in create(...)",
+        "if the value varies per call, it is context, not configuration — leave it where it is",
       ],
     });
   }
