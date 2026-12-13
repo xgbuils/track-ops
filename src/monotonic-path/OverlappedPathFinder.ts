@@ -3,11 +3,14 @@ import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import type { ToleranceAreaFactory } from "../area/ToleranceAreaFactory.ts";
 import type { Area } from "../area/Area.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
-import type { InnerPathCuts } from "./InnerPathCuts.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
 import { PathSegmentIterator } from "./PathSegmentIterator.ts";
+import {
+  OverlappingPathCutsBuilder,
+  type OverlappingPathCuts,
+} from "./OverlappingPathCutsBuilder.ts";
 
-export type OverlappingPathCuts = [InnerPathCuts, InnerPathCuts];
+export type { OverlappingPathCuts } from "./OverlappingPathCutsBuilder.ts";
 
 export class OverlappedPathFinder {
   #segmentFactory: SegmentFactory;
@@ -30,27 +33,6 @@ export class OverlappedPathFinder {
       this.#coordinateFactory.create(west, south),
       this.#coordinateFactory.create(east, north),
     );
-  }
-
-  #appendOverlap(
-    overlaps: Array<OverlappingPathCuts>,
-    cutsA: InnerPathCuts,
-    cutsB: InnerPathCuts,
-  ): void {
-    const lastIndex = overlaps.length - 1;
-    const previous = overlaps[lastIndex];
-    if (previous !== undefined) {
-      const [previousA, previousB] = previous;
-      if (previousA.continuesWith(cutsA) && previousB.continuesWith(cutsB)) {
-        overlaps[lastIndex] = [
-          previousA.mergedWith(cutsA),
-          previousB.mergedWith(cutsB),
-        ];
-        return;
-      }
-    }
-
-    overlaps.push([cutsA, cutsB]);
   }
 
   findOverlappingPathCuts(
@@ -82,7 +64,7 @@ export class OverlappedPathFinder {
     );
     let currentA = iteratorA.next();
     let currentB = iteratorB.next();
-    const overlappingPathCuts: Array<OverlappingPathCuts> = [];
+    const overlappingPathCuts = new OverlappingPathCutsBuilder();
 
     while (!currentA.done && !currentB.done) {
       const cursorA = currentA.value;
@@ -94,7 +76,7 @@ export class OverlappedPathFinder {
       if (intersection !== null && !intersection.isDegenerated()) {
         const cutsA = cursorA.cutsAtSegment(intersection);
         const cutsB = cursorB.cutsAtSegment(intersection);
-        this.#appendOverlap(overlappingPathCuts, cutsA, cutsB);
+        overlappingPathCuts.add(cutsA, cutsB);
       }
 
       const progressOrder = cursorA.compareEndWith(cursorB);
@@ -102,6 +84,6 @@ export class OverlappedPathFinder {
       if (progressOrder >= 0) currentB = iteratorB.next();
     }
 
-    return overlappingPathCuts;
+    return overlappingPathCuts.build();
   }
 }
