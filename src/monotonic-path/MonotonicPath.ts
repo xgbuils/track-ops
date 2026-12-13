@@ -78,9 +78,10 @@ export class MonotonicPath {
     }
     return new PathCutFinder(
       this,
+      area,
       this.#areaFactory,
       this.#segmentFactory,
-    ).execute(area);
+    ).execute();
   }
 
   isEqualStep(other: MonotonicPath): boolean {
