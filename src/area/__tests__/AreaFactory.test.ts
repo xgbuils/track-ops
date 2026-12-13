@@ -3,7 +3,7 @@ import { AreaFactory } from "../AreaFactory.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 
 describe("AreaFactory", () => {
-  const coordFactory = new CoordinateFactory(6371000, 1, 18);
+  const coordFactory = new CoordinateFactory(6371000, 1);
   const areaFactory = new AreaFactory(coordFactory);
 
   it("creates an Area bounded by the min and max latitudes and longitudes", () => {

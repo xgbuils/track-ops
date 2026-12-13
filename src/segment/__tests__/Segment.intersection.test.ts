@@ -7,7 +7,7 @@ describe("Segment.intersection", () => {
   const RADIUS = 6_371_000;
   const TOLERANCE = 1;
   const ANGLE_TOLERANCE = 18;
-  const factory = new CoordinateFactory(RADIUS, TOLERANCE, ANGLE_TOLERANCE);
+  const factory = new CoordinateFactory(RADIUS, TOLERANCE);
   const segmentFactory = new SegmentFactory(
     RADIUS,
     TOLERANCE,
@@ -271,7 +271,6 @@ describe("Segment.intersection", () => {
     const exactThresholdFactory = new CoordinateFactory(
       6_371_000,
       1,
-      measuredAngle,
     );
     const thresholdSegmentFactory = new SegmentFactory(
       6_371_000,

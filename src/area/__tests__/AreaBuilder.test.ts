@@ -4,7 +4,7 @@ import { AreaFactory } from "../AreaFactory.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 
 describe("AreaBuilder", () => {
-  const coordFactory = new CoordinateFactory(6371000, 1000, 18);
+  const coordFactory = new CoordinateFactory(6371000, 1000);
   const areaFactory = new AreaFactory(coordFactory);
 
   it("builds a single-point area when no extra coordinates are added", () => {

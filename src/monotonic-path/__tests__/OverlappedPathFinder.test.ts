@@ -21,7 +21,6 @@ describe("OverlappedPathFinder", () => {
   const coordinateFactory = new CoordinateFactory(
     EARTH_RADIUS_METERS,
     TOLERANCE_METERS,
-    ANGLE_TOLERANCE_DEGREES,
   );
   const areaFactory = new AreaFactory(coordinateFactory);
   const toleranceAreaFactory = new ToleranceAreaFactory(coordinateFactory);

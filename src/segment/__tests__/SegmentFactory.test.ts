@@ -4,7 +4,7 @@ import { SegmentFactory } from "../SegmentFactory.ts";
 
 describe("SegmentFactory", () => {
   it("creates a segment from its endpoint coordinates", () => {
-    const coordinateFactory = new CoordinateFactory(6_371_000, 1, 18);
+    const coordinateFactory = new CoordinateFactory(6_371_000, 1);
     const segmentFactory = new SegmentFactory(6_371_000, 1, 18);
     const start = coordinateFactory.create(1, 2);
     const end = coordinateFactory.create(3, 4);

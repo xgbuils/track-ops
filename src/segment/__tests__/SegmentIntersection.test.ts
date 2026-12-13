@@ -14,7 +14,6 @@ describe("SegmentIntersection", () => {
   const coordinateFactory = new CoordinateFactory(
     RADIUS,
     TOLERANCE,
-    ANGLE_TOLERANCE,
   );
   const segmentFactory = new SegmentFactory(
     RADIUS,

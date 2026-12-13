@@ -5,12 +5,10 @@ import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 export class CoordinateFactory {
   #radius: number;
   #tolerance: number;
-  #angleTolerance: number;
 
-  constructor(radius: number, tolerance: number, angleTolerance: number) {
+  constructor(radius: number, tolerance: number) {
     this.#radius = radius;
     this.#tolerance = tolerance;
-    this.#angleTolerance = angleTolerance;
   }
 
   create(longitude: number, latitude: number): Coordinate {
@@ -19,7 +17,6 @@ export class CoordinateFactory {
       latitude,
       this.#radius,
       this.#tolerance,
-      this.#angleTolerance,
     );
   }
 

@@ -8,7 +8,6 @@ describe("ToleranceAreaFactory", () => {
   const coordinateFactory = new CoordinateFactory(
     earthRadiusMeters,
     toleranceMeters,
-    18,
   );
   const toleranceAreaFactory = new ToleranceAreaFactory(coordinateFactory);
 

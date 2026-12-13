@@ -13,20 +13,17 @@ export class Coordinate {
   #latitude: number;
   #radius: number;
   #tolerance: number;
-  #angleTolerance: number;
 
   constructor(
     longitude: number,
     latitude: number,
     radius: number,
     tolerance: number,
-    angleTolerance: number,
   ) {
     this.#longitude = longitude;
     this.#latitude = latitude;
     this.#radius = radius;
     this.#tolerance = tolerance;
-    this.#angleTolerance = angleTolerance;
   }
 
   angularTolerance(): { longitude: number; latitude: number } {
@@ -90,7 +87,6 @@ export class Coordinate {
       latitude,
       this.#radius,
       this.#tolerance,
-      this.#angleTolerance,
     );
   }
 

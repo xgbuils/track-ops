@@ -46,7 +46,6 @@ describe("MonotonicPath.findPathCuts", () => {
   const coordinateFactory = new CoordinateFactory(
     RADIUS_METERS,
     TOLERANCE_METERS,
-    18,
   );
   const areaFactory = new AreaFactory(coordinateFactory);
   const listFactory = new ListFactory<Coordinate>();
@@ -629,7 +628,6 @@ describe("MonotonicPath.findPathCuts", () => {
     const coordinateFactory = new CoordinateFactory(
       EARTH_RADIUS_METERS,
       TOLERANCE_METERS,
-      18,
     );
     const areaFactory = new AreaFactory(coordinateFactory);
     const listFactory = new ListFactory<Coordinate>();

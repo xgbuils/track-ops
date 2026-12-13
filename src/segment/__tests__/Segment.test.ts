@@ -6,7 +6,7 @@ import { SegmentFactory } from "../SegmentFactory.ts";
 describe("Segment.isDegenerated", () => {
   const radius = 6_371_000;
   const tolerance = 1;
-  const coordinateFactory = new CoordinateFactory(radius, tolerance, 18);
+  const coordinateFactory = new CoordinateFactory(radius, tolerance);
   const segmentFactory = new SegmentFactory(radius, tolerance, 18);
 
   function createSegment(endDistanceMeters: number): Segment {
@@ -28,7 +28,7 @@ describe("Segment.isDegenerated", () => {
 });
 
 describe("Segment endpoint orientation", () => {
-  const coordinateFactory = new CoordinateFactory(6_371_000, 1, 18);
+  const coordinateFactory = new CoordinateFactory(6_371_000, 1);
   const segmentFactory = new SegmentFactory(6_371_000, 1, 18);
 
   it.each([

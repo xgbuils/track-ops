@@ -30,7 +30,6 @@ describe("MonotonicPath public methods", () => {
   const coordinateFactory = new CoordinateFactory(
     EARTH_RADIUS_METERS,
     TOLERANCE_METERS,
-    18,
   );
   const areaFactory = new AreaFactory(coordinateFactory);
   const listFactory = new ListFactory<Coordinate>();

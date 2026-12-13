@@ -6,7 +6,7 @@ import { ToleranceAreaFactory } from "../ToleranceAreaFactory.ts";
 describe("Area", () => {
   const EARTH_RADIUS_METERS = 6_371_000;
   const TOLERANCE_METERS = 1_000;
-  const factory = new CoordinateFactory(EARTH_RADIUS_METERS, TOLERANCE_METERS, 18);
+  const factory = new CoordinateFactory(EARTH_RADIUS_METERS, TOLERANCE_METERS);
 
   const NORTH = 41.5;
   const SOUTH = 41.3;
@@ -193,7 +193,7 @@ describe("Area", () => {
   });
 
   it("returns a candidate overlap within distance tolerance", () => {
-    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1, 18);
+    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1);
     const toleranceAreaFactory = new ToleranceAreaFactory(preciseFactory);
     const oneMeterInRadians = 1 / EARTH_RADIUS_METERS;
     const oneMeterInDegrees = oneMeterInRadians * 180 / Math.PI;
@@ -223,7 +223,7 @@ describe("Area", () => {
   });
 
   it("accounts for longitude distance shrinking at higher latitudes", () => {
-    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1, 18);
+    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1);
     const toleranceAreaFactory = new ToleranceAreaFactory(preciseFactory);
     const latitude = 80;
     const longitudeGapRadians = Math.asin(

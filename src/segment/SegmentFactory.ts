@@ -13,7 +13,6 @@ export class SegmentFactory {
     this.#coordinateFactory = new CoordinateFactory(
       radius,
       tolerance,
-      angleTolerance,
     );
     this.#toleranceCorridorFactory = new ToleranceCorridorFactory(
       radius,

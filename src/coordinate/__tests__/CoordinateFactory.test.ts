@@ -4,7 +4,7 @@ import { toUnitVector } from "../../spheric-geometry/SphericalCoordinates.ts";
 
 describe("CoordinateFactory", () => {
   it("creates coordinates configured with the factory radius and tolerance", () => {
-    const factory = new CoordinateFactory(6371000, 50, 18);
+    const factory = new CoordinateFactory(6371000, 50);
     const coord = factory.create(2.1734, 41.3851);
 
     expect(coord.toPrimitive()).toEqual({
@@ -16,7 +16,7 @@ describe("CoordinateFactory", () => {
   });
 
   it("creates coordinates from a unit vector preserving factory settings", () => {
-    const factory = new CoordinateFactory(6371000, 50, 18);
+    const factory = new CoordinateFactory(6371000, 50);
     const coord = factory.createFromUnitVector(
       toUnitVector({ longitude: 90, latitude: 0 }),
     );
