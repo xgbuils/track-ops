@@ -56,8 +56,7 @@ export default tseslint.config(
         "error",
         {
           Segment: {
-            first: ["MonotonicPathCursor"],
-            last: ["MonotonicPathCursor"],
+            toPair: ["MonotonicPathCursor", "SegmentIntersection"],
           },
         },
       ],

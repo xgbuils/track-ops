@@ -47,9 +47,10 @@ export class MonotonicPathCursor {
   }
 
   cutsAtSegment(segment: Segment): InnerPathCuts {
+    const [first, last] = segment.toPair();
     return new InnerPathCuts(
-      this.#cutAtCoordinate(segment.first()),
-      this.#cutAtCoordinate(segment.last()),
+      this.#cutAtCoordinate(first),
+      this.#cutAtCoordinate(last),
     );
   }
 

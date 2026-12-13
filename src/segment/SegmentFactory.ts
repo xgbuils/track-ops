@@ -1,21 +1,23 @@
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
+import { ToleranceCorridorFactory } from "../spheric-geometry/ToleranceCorridorFactory.ts";
 import { Segment } from "./Segment.ts";
 
 export class SegmentFactory {
-  #radius: number;
-  #tolerance: number;
   #angleTolerance: number;
   #coordinateFactory: CoordinateFactory;
+  #toleranceCorridorFactory: ToleranceCorridorFactory;
 
   constructor(radius: number, tolerance: number, angleTolerance: number) {
-    this.#radius = radius;
-    this.#tolerance = tolerance;
     this.#angleTolerance = angleTolerance;
     this.#coordinateFactory = new CoordinateFactory(
       radius,
       tolerance,
       angleTolerance,
+    );
+    this.#toleranceCorridorFactory = new ToleranceCorridorFactory(
+      radius,
+      tolerance,
     );
   }
 
@@ -24,10 +26,9 @@ export class SegmentFactory {
       start,
       end,
       {
-        radius: this.#radius,
-        tolerance: this.#tolerance,
         angleTolerance: this.#angleTolerance,
         coordinateFactory: this.#coordinateFactory,
+        toleranceCorridorFactory: this.#toleranceCorridorFactory,
       },
     );
   }
