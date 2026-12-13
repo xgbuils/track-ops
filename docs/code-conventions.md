@@ -24,4 +24,4 @@ test layout. This page only covers what those tools do not enforce.
 
 - `npm run check` runs lint, type-check, tests, and the duplication policy.
 - `npm test` runs the test suite.
-- `npm run analyze:cohesion` re-evaluates cohesion scores.
+- `npm run analyze:oop` re-evaluates OOP quality scores.

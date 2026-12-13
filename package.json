@@ -12,7 +12,7 @@
     "test": "vitest run",
     "cpd": "jscpd --config .jscpd.json",
     "check:duplication": "npm run cpd && node scripts/check-duplication.mjs",
-    "analyze:cohesion": "node scripts/analyze-cohesion.mjs",
+    "analyze:oop": "node scripts/analyze-oop.mjs",
     "check": "npm run lint && npm run check:types && npm test && npm run check:duplication"
   },
   "devDependencies": {

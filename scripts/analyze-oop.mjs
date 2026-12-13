@@ -21,7 +21,7 @@ const thresholdArg = process.argv.find((argument) =>
   argument.startsWith("--threshold="),
 );
 const threshold = thresholdArg === undefined
-  ? 0.8
+  ? 0.35
   : Number(thresholdArg.slice("--threshold=".length));
 const showAll = process.argv.includes("--all");
 const showDataClumps = process.argv.includes("--data-clumps");
@@ -140,6 +140,16 @@ function newExpressionTypeName(node, checker) {
     return node.expression.text;
   }
   return checker.getSymbolAtLocation(node.expression)?.getName() ?? null;
+}
+
+function importIsTypeOnly(node) {
+  if (node.importClause?.isTypeOnly === true) return true;
+  const namedBindings = node.importClause?.namedBindings;
+  if (namedBindings !== undefined && ts.isNamedImports(namedBindings)) {
+    return namedBindings.elements.length > 0
+      && namedBindings.elements.every((element) => element.isTypeOnly === true);
+  }
+  return false;
 }
 
 function analyzeMethodBody(method, sourceFile, checker) {
@@ -483,7 +493,10 @@ function buildTypeScriptData() {
 
     function registerImports(node) {
       if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-        imports.push(node.moduleSpecifier.text);
+        imports.push({
+          specifier: node.moduleSpecifier.text,
+          isTypeOnly: importIsTypeOnly(node),
+        });
       }
       ts.forEachChild(node, registerImports);
     }
@@ -848,11 +861,14 @@ function incomingDependencies(classInfo, dependenciesByFile) {
   const targetPath = resolve(projectRoot, classInfo.filePath);
   for (const [filePath, imports] of dependenciesByFile) {
     if (filePath === classInfo.filePath) continue;
+    if (isTestFile(filePath)) continue;
 
     const importingDirectory = resolve(projectRoot, dirname(filePath));
     const directImport = imports.some((specifier) => {
-      if (!specifier.startsWith(".")) return false;
-      const resolved = resolve(importingDirectory, specifier);
+      if (specifier.isTypeOnly || !specifier.specifier.startsWith(".")) {
+        return false;
+      }
+      const resolved = resolve(importingDirectory, specifier.specifier);
       return resolved === targetPath
         || `${resolved}.ts` === targetPath
         || resolved.replace(/\.ts$/, "") === targetPath.replace(/\.ts$/, "");
@@ -864,52 +880,352 @@ function incomingDependencies(classInfo, dependenciesByFile) {
   return incoming;
 }
 
+function resolveInternalSpecifier(filePath, specifier) {
+  if (!specifier.startsWith(".")) return null;
+  const resolved = resolve(projectRoot, dirname(filePath), specifier);
+  const relativePath = relative(projectRoot, resolved).replaceAll("\\", "/");
+  if (relativePath.startsWith("..") || relativePath === "") return null;
+  return relativePath.endsWith(".ts") ? relativePath : `${relativePath}.ts`;
+}
+
+function buildFileDependencyGraph(dependenciesByFile) {
+  const outgoing = new Map();
+  const incoming = new Map();
+
+  for (const [filePath, imports] of dependenciesByFile) {
+    if (isTestFile(filePath)) continue;
+    const targets = new Set();
+    for (const entry of imports) {
+      if (entry.isTypeOnly) continue;
+      const specifier = entry.specifier;
+      const target = resolveInternalSpecifier(filePath, specifier);
+      if (target === null) continue;
+      targets.add(target);
+
+      const dependents = incoming.get(target) ?? new Set();
+      dependents.add(filePath);
+      incoming.set(target, dependents);
+    }
+    outgoing.set(filePath, targets);
+  }
+
+  return { outgoing, incoming };
+}
+
+function cyclicFiles(graph) {
+  const indexByFile = new Map();
+  const lowlinkByFile = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const cyclic = new Set();
+  let nextIndex = 0;
+
+  function strongConnect(file) {
+    indexByFile.set(file, nextIndex);
+    lowlinkByFile.set(file, nextIndex);
+    nextIndex += 1;
+    stack.push(file);
+    onStack.add(file);
+
+    for (const target of graph.outgoing.get(file) ?? []) {
+      if (!indexByFile.has(target)) {
+        strongConnect(target);
+        lowlinkByFile.set(
+          file,
+          Math.min(lowlinkByFile.get(file), lowlinkByFile.get(target)),
+        );
+      } else if (onStack.has(target)) {
+        lowlinkByFile.set(
+          file,
+          Math.min(lowlinkByFile.get(file), indexByFile.get(target)),
+        );
+      }
+    }
+
+    if (lowlinkByFile.get(file) === indexByFile.get(file)) {
+      const component = [];
+      let member;
+      do {
+        member = stack.pop();
+        onStack.delete(member);
+        component.push(member);
+      } while (member !== file);
+
+      if (component.length > 1) {
+        for (const member of component) cyclic.add(member);
+      }
+    }
+  }
+
+  for (const file of graph.outgoing.keys()) {
+    if (!indexByFile.has(file)) strongConnect(file);
+  }
+
+  return cyclic;
+}
+
+function findCyclePath(graph, start) {
+  const visited = new Set();
+  const path = [];
+
+  function visit(file) {
+    if (visited.has(file)) return null;
+    visited.add(file);
+    path.push(file);
+
+    for (const target of graph.outgoing.get(file) ?? []) {
+      if (target === start) {
+        return [...path, start];
+      }
+      const found = visit(target);
+      if (found !== null) return found;
+    }
+
+    path.pop();
+    return null;
+  }
+
+  return visit(start);
+}
+
+function normalize(values) {
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  if (maximum === minimum) return values.map(() => 0);
+  return values.map((value) => (value - minimum) / (maximum - minimum));
+}
+
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function detectStructuralProblems(
+  classInfo,
+  methodsByKey,
+  methodAnalysisByKey,
+  graph,
+  cyclic,
+) {
+  const problems = [];
+  const filePath = classInfo.filePath;
+  const ce = graph.outgoing.get(filePath)?.size ?? 0;
+  const ca = graph.incoming.get(filePath)?.size ?? 0;
+  const instability = ce + ca === 0 ? 0 : ce / (ce + ca);
+
+  if (cyclic.has(filePath)) {
+    const cyclePath = findCyclePath(graph, filePath) ?? [filePath];
+    problems.push({
+      type: "cyclic_dependency",
+      severity: 3,
+      title: "Cyclic dependency",
+      method: "",
+      methods: [],
+      line: null,
+      evidence: [
+        `value-import cycle: ${cyclePath.join(" -> ")}`,
+      ],
+      guidance: [
+        "break the cycle by extracting a shared interface or moving shared behavior into a leaf collaborator",
+        "depend on abstractions rather than concrete classes across the cycle boundary",
+      ],
+    });
+  }
+
+  if (ce >= 3 || ca >= 3) {
+    problems.push({
+      type: "high_coupling",
+      severity: 2,
+      title: "High coupling",
+      method: "",
+      methods: [],
+      line: null,
+      evidence: [
+        `${ce} outgoing dependencies`,
+        `${ca} incoming dependencies`,
+        `instability I = ${instability.toFixed(2)} (1 is maximally unstable)`,
+      ],
+      guidance: [
+        "reduce outgoing dependencies by moving behavior closer to the data it uses",
+        "reduce incoming dependencies by extracting the depended-on responsibility into its own collaborator",
+      ],
+    });
+  }
+
+  let branches = 0;
+  for (const method of classInfo.methods) {
+    const key = `${classInfo.filePath}:${classInfo.name}:${method.name}`;
+    branches += methodAnalysisByKey.get(key)?.branches ?? 0;
+  }
+  const size = classInfo.methods.length + classInfo.fields.length;
+  if (size >= 12 || branches >= 6) {
+    problems.push({
+      type: "high_complexity",
+      severity: 2,
+      title: "High complexity",
+      method: "",
+      methods: [],
+      line: null,
+      evidence: [
+        `${size} methods and fields`,
+        `${branches} decision branches`,
+      ],
+      guidance: [
+        "split the class into smaller collaborators grouped by responsibility",
+        "extract branch-heavy methods into a strategy or pipeline",
+      ],
+    });
+  }
+
+  const excludedFields = passThroughFields(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  ).fields;
+  const components = cohesionComponents(
+    classInfo,
+    methodsByKey,
+    excludedFields,
+  );
+  if (components.length >= 2) {
+    problems.push({
+      type: "fragmented_cohesion",
+      severity: 2,
+      title: "Fragmented cohesion",
+      method: components.flat().join(", "),
+      methods: components.flat(),
+      line: null,
+      evidence: [
+        `${components.length} disconnected method/field groups`,
+        ...components.map((component) =>
+          `group: ${component.join(", ")}`,
+        ),
+      ],
+      guidance: [
+        "extract the smaller disconnected group(s) into a dedicated collaborator",
+        "keep together only the methods that operate on the same fields",
+      ],
+    });
+  }
+
+  return problems;
+}
+
 function rankClasses(
   classInfos,
   callSitesByKey,
   methodsByKey,
   methodAnalysisByKey,
+  parameterGroups,
+  fieldTypesByClass,
+  constructorAssignmentsByClass,
+  newCallSitesByType,
+  dependenciesByFile,
 ) {
-  return classInfos
-    .map((classInfo) => {
-      const excludedFields = passThroughFields(
-        classInfo,
-        methodsByKey,
-        methodAnalysisByKey,
-      ).fields;
-      const components = cohesionComponents(
-        classInfo,
-        methodsByKey,
-        excludedFields,
-      ).length;
-      const callSiteCount = classInfo.methods.reduce(
-        (sum, method) =>
-          sum
-          + (
-            callSitesByKey.get(
-              `${classInfo.filePath}:${classInfo.name}:${method.name}`,
-            )?.length ?? 0
-          ),
-        0,
-      );
+  const graph = buildFileDependencyGraph(dependenciesByFile);
+  const cyclic = cyclicFiles(graph);
 
-      return {
-        classInfo,
-        score: lcom96b(classInfo, methodsByKey, excludedFields),
-        components,
-        methodCount: classInfo.methods.length,
-        fieldCount: classInfo.fields.length - excludedFields.size,
-        callSiteCount,
-      };
-    })
-    .sort((first, second) =>
-      second.score - first.score
-      || second.components - first.components
-      || second.methodCount - first.methodCount
-      || second.fieldCount - first.fieldCount
-      || second.callSiteCount - first.callSiteCount
-      || first.classInfo.filePath.localeCompare(second.classInfo.filePath),
+  const entries = classInfos.map((classInfo) => {
+    const excludedFields = passThroughFields(
+      classInfo,
+      methodsByKey,
+      methodAnalysisByKey,
+    ).fields;
+    const problems = detectProblems(
+      classInfo,
+      methodsByKey,
+      methodAnalysisByKey,
+      parameterGroups,
+      callSitesByKey,
+      fieldTypesByClass,
+      constructorAssignmentsByClass,
+      newCallSitesByType,
     );
+    const structuralProblems = detectStructuralProblems(
+      classInfo,
+      methodsByKey,
+      methodAnalysisByKey,
+      graph,
+      cyclic,
+    );
+    const allProblems = [...problems, ...structuralProblems].sort(
+      (first, second) =>
+        second.severity - first.severity
+        || second.evidence.length - first.evidence.length
+        || first.title.localeCompare(second.title),
+    );
+
+    let branches = 0;
+    for (const method of classInfo.methods) {
+      const key = `${classInfo.filePath}:${classInfo.name}:${method.name}`;
+      branches += methodAnalysisByKey.get(key)?.branches ?? 0;
+    }
+
+    const filePath = classInfo.filePath;
+    const ce = graph.outgoing.get(filePath)?.size ?? 0;
+    const ca = graph.incoming.get(filePath)?.size ?? 0;
+    const instability = ce + ca === 0 ? 0 : ce / (ce + ca);
+
+    return {
+      classInfo,
+      problems: allProblems,
+      excludedFields,
+      raw: {
+        cohesion: lcom96b(classInfo, methodsByKey, excludedFields),
+        branches,
+        size:
+          classInfo.methods.length
+          + classInfo.fields.length
+          - excludedFields.size,
+        ce,
+        ca,
+        instability,
+        inCycle: cyclic.has(filePath),
+        smellSeverity: allProblems.reduce(
+          (sum, problem) => sum + problem.severity,
+          0,
+        ),
+      },
+    };
+  });
+
+  const branchesNorm = normalize(entries.map((entry) => entry.raw.branches));
+  const sizeNorm = normalize(entries.map((entry) => entry.raw.size));
+  const couplingLoadNorm = normalize(
+    entries.map((entry) => Math.max(entry.raw.ce, entry.raw.ca)),
+  );
+  const smellsNorm = normalize(
+    entries.map((entry) => entry.raw.smellSeverity),
+  );
+
+  const ranked = entries.map((entry, index) => {
+    const cohesion = entry.raw.cohesion;
+    const coupling = clamp01(
+      0.7 * couplingLoadNorm[index] + 0.3 * (entry.raw.inCycle ? 1 : 0),
+    );
+    const complexity = 0.5 * branchesNorm[index] + 0.5 * sizeNorm[index];
+    const smells = smellsNorm[index];
+    const overall =
+      0.35 * cohesion
+      + 0.30 * coupling
+      + 0.20 * complexity
+      + 0.15 * smells;
+
+    return {
+      ...entry,
+      subScores: { cohesion, coupling, complexity, smells },
+      overall,
+    };
+  });
+
+  ranked.sort((first, second) =>
+    second.overall - first.overall
+    || second.raw.cohesion - first.raw.cohesion
+    || second.raw.ce - first.raw.ce
+    || second.raw.ca - first.raw.ca
+    || first.classInfo.filePath.localeCompare(second.classInfo.filePath),
+  );
+
+  return ranked;
 }
 
 function detectProblems(
@@ -1319,26 +1635,24 @@ async function renderWorstPrompt() {
     callSitesByKey,
     methodsByKey,
     methodAnalysisByKey,
-  );
-  const { classInfo, score } = ranking[0];
-  const excludedFields = passThroughFields(
-    classInfo,
-    methodsByKey,
-    methodAnalysisByKey,
-  ).fields;
-  const location = classLocationsByKey.get(
-    `${classInfo.filePath}:${classInfo.name}`,
-  );
-  const problems = detectProblems(
-    classInfo,
-    methodsByKey,
-    methodAnalysisByKey,
     parameterGroups,
-    callSitesByKey,
     fieldTypesByClass,
     constructorAssignmentsByClass,
     newCallSitesByType,
+    dependenciesByFile,
   );
+  const top = ranking[0];
+  const { classInfo, excludedFields, problems, raw, subScores, overall } = top;
+  const score = raw.cohesion;
+  const location = classLocationsByKey.get(
+    `${classInfo.filePath}:${classInfo.name}`,
+  );
+  const dominantDimension = [
+    ["cohesion", subScores.cohesion],
+    ["coupling", subScores.coupling],
+    ["complexity", subScores.complexity],
+    ["smells", subScores.smells],
+  ].sort((first, second) => second[1] - first[1])[0][0];
   const relatedMethods = new Set(
     problems.flatMap((problem) => problem.methods ?? []),
   );
@@ -1347,11 +1661,11 @@ async function renderWorstPrompt() {
   lines.push("Role: software architect.");
   lines.push("");
   lines.push(
-    "Objective: reduce the class LCOM without changing observable behavior (same inputs -> same results).",
+    "Objective: improve the class's worst-scoring OOP dimensions without changing observable behavior (same inputs -> same results).",
   );
   lines.push("");
   lines.push(
-    "Scope: single step. Resolve only the top prioritized problem, then stop; do not continue to the next class.",
+    "Scope: single step. Resolve exactly one prioritized problem, then stop. Do not continue to the next class, and do not fix any other problem in this class. You may address more than one problem only when they are so entangled that they cannot be resolved separately.",
   );
   lines.push("");
   lines.push("Prioritized problems:");
@@ -1401,6 +1715,24 @@ async function renderWorstPrompt() {
   lines.push(
     "LCOM96b = sum over fields of (methodCount - accessCount) / (fieldCount * methodCount); lower is better and 0 is fully cohesive.",
   );
+  lines.push(`Overall quality score: ${overall.toFixed(3)} (higher is worse)`);
+  lines.push(
+    "  - cohesion: "
+    + `${subScores.cohesion.toFixed(3)} (weight 0.35)`,
+  );
+  lines.push(
+    "  - coupling: "
+    + `${subScores.coupling.toFixed(3)} (weight 0.30)`,
+  );
+  lines.push(
+    "  - complexity: "
+    + `${subScores.complexity.toFixed(3)} (weight 0.20)`,
+  );
+  lines.push(
+    "  - smells: "
+    + `${subScores.smells.toFixed(3)} (weight 0.15)`,
+  );
+  lines.push(`Dominant dimension: ${dominantDimension}`);
 
   lines.push("Method-field components:");
   const relatedComponents = cohesionComponents(
@@ -1501,7 +1833,9 @@ async function renderWorstPrompt() {
     }
   }
 
-  const outgoing = dependenciesByFile.get(classInfo.filePath) ?? [];
+  const outgoing = (dependenciesByFile.get(classInfo.filePath) ?? [])
+    .filter((entry) => !entry.isTypeOnly)
+    .map((entry) => entry.specifier);
   const incoming = incomingDependencies(classInfo, dependenciesByFile);
   lines.push("- Dependencies:");
   lines.push(`  imports: ${outgoing.join(", ") || "<none>"}`);
@@ -1513,10 +1847,10 @@ async function renderWorstPrompt() {
   );
   lines.push("");
   lines.push(
-    "Deliver a Markdown report with these sections: Diagnosis, Alternatives, Recommendation, Expected LCOM, Verification.",
+    "Deliver a Markdown report with these sections: Diagnosis, Alternatives, Recommendation, Expected outcome, Verification.",
   );
   lines.push(
-    "Expected LCOM must be lower than current. Verification: npm run check, npm test, rerun analyzer, review uncovered edge cases, and add focused tests for any new class you introduce.",
+    "The fix must improve the worst-scoring dimension without regressing the others. Verification: npm run check, npm test, rerun analyzer, review uncovered edge cases, and add focused tests for any new class you introduce.",
   );
 
   process.stdout.write(lines.join("\n"));
@@ -1536,36 +1870,44 @@ async function renderReport() {
 
   const extractClassInfo = await loadExtractClassInfo();
   const classInfos = extractClassInfo();
-  const { methodsByKey, callSitesByKey, methodAnalysisByKey } =
-    buildTypeScriptData();
-  const flaggedClasses = classInfos
-    .map((classInfo) => {
-      const excludedFields = passThroughFields(
-        classInfo,
-        methodsByKey,
-        methodAnalysisByKey,
-      ).fields;
-      return {
-        classInfo,
-        excludedFields,
-        score: lcom96b(classInfo, methodsByKey, excludedFields),
-      };
-    })
-    .filter(({ score }) => showAll || score >= threshold)
-    .sort((first, second) => second.score - first.score);
+  const {
+    methodsByKey,
+    callSitesByKey,
+    parameterGroups,
+    methodAnalysisByKey,
+    fieldTypesByClass,
+    constructorAssignmentsByClass,
+    newCallSitesByType,
+    dependenciesByFile,
+  } = buildTypeScriptData();
+  const ranking = rankClasses(
+    classInfos,
+    callSitesByKey,
+    methodsByKey,
+    methodAnalysisByKey,
+    parameterGroups,
+    fieldTypesByClass,
+    constructorAssignmentsByClass,
+    newCallSitesByType,
+    dependenciesByFile,
+  );
+  const flaggedClasses = ranking.filter((entry) =>
+    showAll || entry.overall >= threshold,
+  );
 
   if (flaggedClasses.length === 0) {
     process.stdout.write(
-      `All classes are below LCOM96b threshold ${threshold}.\n`,
+      `All classes are below the overall quality threshold ${threshold}.\n`,
     );
     return;
   }
 
-  for (const { classInfo, excludedFields, score } of flaggedClasses) {
+  for (const { classInfo, excludedFields, raw, overall } of flaggedClasses) {
     process.stdout.write(
       `\n${classInfo.name} (${classInfo.filePath})\n`,
     );
-    process.stdout.write(`  LCOM96b = ${score.toFixed(3)}\n`);
+    process.stdout.write(`  Overall = ${overall.toFixed(3)}\n`);
+    process.stdout.write(`  LCOM96b = ${raw.cohesion.toFixed(3)}\n`);
     if (excludedFields.size > 0) {
       process.stdout.write(
         `  Pass-through fields: ${[...excludedFields].sort().join(", ")}\n`,
@@ -1616,14 +1958,15 @@ async function renderReport() {
 
 function printHelp() {
   process.stdout.write([
-    "Usage: npm run analyze:cohesion -- [options]",
+    "Usage: npm run analyze:oop -- [options]",
     "",
-    "Analyzes TypeScript classes and reports cohesion problems. With no",
-    "options it lists every class whose LCOM96b is at or above the threshold,",
-    "sorted from worst to best.",
+    "Analyzes TypeScript classes and reports OOP quality problems. With no",
+    "options it lists every class whose overall quality score is at or above",
+    "the threshold, sorted from worst to best.",
     "",
     "Options:",
-    "  --threshold=<n>   Show classes with LCOM96b >= <n>. Default: 0.8.",
+    "  --threshold=<n>   Show classes with overall quality score >= <n>.",
+    "                    Default: 0.35.",
     "  --all             Show every class, ignoring the threshold.",
     "  --data-clumps     Report field data clumps and parameter data clumps.",
     "  --skip-tests      Exclude test files from the parameter data clumps report.",
@@ -1632,13 +1975,16 @@ function printHelp() {
     "  -h, --help        Show this help and exit.",
     "",
     "Scoring:",
-    "  LCOM96b = sum over fields of (methodCount - accessCount)",
-    "            / (fieldCount * methodCount).",
-    "  0 means every method accesses every field (fully cohesive); higher",
-    "  values mean more disconnected methods. The analyzer also detects",
-    "  specific smells (misplaced behavior, orchestrator methods, tramp",
-    "  collaborators, missing abstractions, pass-through fields, hidden",
-    "  factories) and shows them in the --worst --prompt output.",
+    "  overall = 0.35 * cohesion + 0.30 * coupling + 0.20 * complexity",
+    "            + 0.15 * smells (each dimension normalized to 0..1).",
+    "  cohesion    = LCOM96b (field/method access fragmentation).",
+    "  coupling    = dependency load (efferent/afferent) plus cycle penalty.",
+    "  complexity  = decision branches and class size.",
+    "  smells      = severity of detected OOP smells (orchestrator methods,",
+    "                misplaced behavior, tramp collaborators, missing",
+    "                abstractions, pass-through fields, hidden factories,",
+    "                cycles, high coupling, fragmented cohesion, complexity).",
+    "  --worst --prompt prints the worst-ranked class as an actionable prompt.",
     "",
   ].join("\n"));
 }
