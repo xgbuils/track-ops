@@ -55,6 +55,7 @@ export default tseslint.config(
       "accessor-indirection": accessorIndirectionPlugin,
     },
     rules: {
+      "max-classes-per-file": ["error", 1],
       "@typescript-eslint/consistent-type-imports": "error",
       "factory/return-associated-type": "error",
       "factory/no-instantiation-in-non-factory": "error",

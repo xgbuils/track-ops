@@ -1,6 +1,6 @@
 import type { BoundaryCut } from "./BoundaryCut.ts";
 
-export class InnerPathCuts {
+export class PathSection {
   #start: BoundaryCut;
   #end: BoundaryCut;
 
@@ -22,11 +22,11 @@ export class InnerPathCuts {
     return this.#end;
   }
 
-  continuesWith(next: InnerPathCuts): boolean {
+  continuesWith(next: PathSection): boolean {
     return this.#end.coord().isEqual(next.#start.coord());
   }
 
-  mergedWith(next: InnerPathCuts): InnerPathCuts {
-    return new InnerPathCuts(this.#start, next.#end);
+  mergedWith(next: PathSection): PathSection {
+    return new PathSection(this.#start, next.#end);
   }
 }

@@ -4,7 +4,7 @@ import { AreaFactory } from "../../area/AreaFactory.ts";
 import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateStep } from "../../coordinate/CoordinateStep.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
-import { MonotonicPath, type InnerPathCuts } from "../MonotonicPath.ts";
+import { MonotonicPath, type PathSection } from "../MonotonicPath.ts";
 import type { BoundaryCut } from "../BoundaryCut.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
@@ -34,7 +34,7 @@ function createPath(
   return new MonotonicPath(coords, step, area, areaFactory, segmentFactory);
 }
 
-function getPathCuts(path: MonotonicPath, area: Area): InnerPathCuts {
+function getPathCuts(path: MonotonicPath, area: Area): PathSection {
   const cuts = path.findPathCuts(area);
   if (cuts === null) {
     throw new Error("Expected the path to intersect the area.");

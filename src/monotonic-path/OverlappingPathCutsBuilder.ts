@@ -1,6 +1,6 @@
-import type { InnerPathCuts } from "./InnerPathCuts.ts";
+import type { PathSection } from "./PathSection.ts";
 
-export type OverlappingPathCuts = [InnerPathCuts, InnerPathCuts];
+export type OverlappingPathCuts = [PathSection, PathSection];
 
 export class OverlappingPathCutsBuilder {
   #overlaps: Array<OverlappingPathCuts>;
@@ -9,7 +9,7 @@ export class OverlappingPathCutsBuilder {
     this.#overlaps = [];
   }
 
-  add(cutsA: InnerPathCuts, cutsB: InnerPathCuts): void {
+  add(cutsA: PathSection, cutsB: PathSection): void {
     const lastIndex = this.#overlaps.length - 1;
     const previous = this.#overlaps[lastIndex];
     if (previous !== undefined) {

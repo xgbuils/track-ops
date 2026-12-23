@@ -2,7 +2,7 @@ import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import type { Segment } from "../segment/Segment.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
-import { InnerPathCuts } from "./InnerPathCuts.ts";
+import { PathSection } from "./PathSection.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
 
 export class MonotonicPathCursor {
@@ -46,9 +46,9 @@ export class MonotonicPathCursor {
     );
   }
 
-  cutsAtSegment(segment: Segment): InnerPathCuts {
+  cutsAtSegment(segment: Segment): PathSection {
     const [first, last] = segment.toPair();
-    return new InnerPathCuts(
+    return new PathSection(
       this.#cutAtCoordinate(first),
       this.#cutAtCoordinate(last),
     );
