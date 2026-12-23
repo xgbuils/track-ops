@@ -7,6 +7,7 @@ import {
   noFactoryMethodArgument,
   noFactoryInstantiationInNonFactory,
 } from "./eslint-rules/factory-rules.js";
+import { noAccessorIndirection } from "./eslint-rules/accessor-indirection.js";
 import { allowedMethodAccess } from "./eslint-rules/method-access.js";
 
 const factoryPlugin = {
@@ -22,6 +23,12 @@ const factoryPlugin = {
 const methodAccessPlugin = {
   rules: {
     "allowed-method-access": allowedMethodAccess,
+  },
+};
+
+const accessorIndirectionPlugin = {
+  rules: {
+    "no-accessor-indirection": noAccessorIndirection,
   },
 };
 
@@ -45,6 +52,7 @@ export default tseslint.config(
     plugins: {
       factory: factoryPlugin,
       "method-access": methodAccessPlugin,
+      "accessor-indirection": accessorIndirectionPlugin,
     },
     rules: {
       "@typescript-eslint/consistent-type-imports": "error",
@@ -52,6 +60,7 @@ export default tseslint.config(
       "factory/no-instantiation-in-non-factory": "error",
       "factory/no-direct-factory-managed-instantiation": "error",
       "factory/no-factory-method-argument": "error",
+      "accessor-indirection/no-accessor-indirection": "warn",
       "method-access/allowed-method-access": [
         "error",
         {

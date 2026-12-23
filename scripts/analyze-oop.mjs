@@ -39,10 +39,12 @@ const SEVERITY_WEIGHTS = {
   tramp_collaborator: 3,
   misplaced_behavior: 2,
   construction_data: 2,
+  accessor_indirection: 2,
 };
 const PROBLEM_PRIORITY = {
   tramp_collaborator: 0,
   misplaced_behavior: 1,
+  accessor_indirection: 1,
   orchestrator: 2,
   construction_data: 3,
 };
@@ -172,6 +174,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
   const analysis = {
     branches: 0,
     privateCallees: new Set(),
+    publicCallees: new Set(),
     ownFields: new Set(),
     ownFieldReads: [],
     foreignAccesses: 0,
@@ -179,6 +182,10 @@ function analyzeMethodBody(method, sourceFile, checker) {
     parameterReceivers: [],
     constructedTypes: new Set(),
   };
+  const accessorBindings = new Map();
+  const accessorConsumptions = new Set();
+  let returnCount = 0;
+  let fieldLiteralReturnCount = 0;
 
   const parameters = new Map(
     method.parameters
@@ -198,9 +205,51 @@ function analyzeMethodBody(method, sourceFile, checker) {
       .filter((entry) => entry !== null),
   );
 
+  function ownCallCallee(expression) {
+    if (
+      !ts.isCallExpression(expression)
+      || !ts.isPropertyAccessExpression(expression.expression)
+      || expression.expression.expression.kind !== ts.SyntaxKind.ThisKeyword
+    ) {
+      return null;
+    }
+    return memberName(expression.expression.name);
+  }
+
+  function isOwnFieldAccess(expression) {
+    return (
+      ts.isPropertyAccessExpression(expression)
+      && expression.expression.kind === ts.SyntaxKind.ThisKeyword
+      && ts.isPrivateIdentifier(expression.name)
+    );
+  }
+
+  function isOwnFieldLiteral(expression) {
+    if (!ts.isObjectLiteralExpression(expression)) return false;
+    const properties = expression.properties;
+    if (properties.length === 0) return false;
+    return properties.every((property) =>
+      ts.isPropertyAssignment(property) && isOwnFieldAccess(property.initializer),
+    );
+  }
+
   function walk(node, newArgumentType = null) {
     if (isFunctionLike(node) && node !== method) {
       return;
+    }
+
+    if (ts.isReturnStatement(node)) {
+      returnCount++;
+      if (node.expression !== undefined && isOwnFieldLiteral(node.expression)) {
+        fieldLiteralReturnCount++;
+      }
+    }
+
+    if (ts.isVariableDeclaration(node) && node.initializer !== undefined) {
+      const callee = ownCallCallee(node.initializer);
+      if (callee !== null && ts.isIdentifier(node.name)) {
+        accessorBindings.set(node.name.text, callee);
+      }
     }
 
     if (
@@ -260,20 +309,34 @@ function analyzeMethodBody(method, sourceFile, checker) {
           });
         }
       }
+
+      if (
+        !isCallee
+        && ts.isIdentifier(node.expression)
+        && accessorBindings.has(node.expression.text)
+      ) {
+        accessorConsumptions.add(accessorBindings.get(node.expression.text));
+      }
     }
 
     if (
       ts.isCallExpression(node)
       && ts.isPropertyAccessExpression(node.expression)
-      && ts.isPrivateIdentifier(node.expression.name)
     ) {
-      const callee = node.expression.name.text;
-      analysis.privateCallees.add(callee);
-      if (node.arguments.length >= 2) {
-        const argumentsText = node.arguments
-          .map((argument) => argument.getText(sourceFile))
-          .join("|");
-        analysis.argumentTuples.push({ callee, argumentsText });
+      if (ts.isPrivateIdentifier(node.expression.name)) {
+        const callee = node.expression.name.text;
+        analysis.privateCallees.add(callee);
+        if (node.arguments.length >= 2) {
+          const argumentsText = node.arguments
+            .map((argument) => argument.getText(sourceFile))
+            .join("|");
+          analysis.argumentTuples.push({ callee, argumentsText });
+        }
+      } else if (
+        node.expression.expression.kind === ts.SyntaxKind.ThisKeyword
+        && ts.isIdentifier(node.expression.name)
+      ) {
+        analysis.publicCallees.add(node.expression.name.text);
       }
     }
 
@@ -300,12 +363,16 @@ function analyzeMethodBody(method, sourceFile, checker) {
   return {
     branches: analysis.branches,
     privateCallees: [...analysis.privateCallees],
+    publicCallees: [...analysis.publicCallees],
     ownFields: [...analysis.ownFields],
     ownFieldReads: analysis.ownFieldReads,
     foreignAccesses: analysis.foreignAccesses,
     argumentTuples: analysis.argumentTuples,
     parameterReceivers: analysis.parameterReceivers,
     constructedTypes: [...analysis.constructedTypes],
+    accessorConsumptions: [...accessorConsumptions],
+    parameterCount: method.parameters.length,
+    returnsFieldLiteral: returnCount > 0 && fieldLiteralReturnCount === returnCount,
   };
 }
 
@@ -738,7 +805,11 @@ export function effectiveFieldsByMethod(
   const resolve = (methodName, seen) => {
     const analysis = analysisByName.get(methodName);
     const fields = new Set(analysis?.ownFields ?? []);
-    for (const callee of analysis?.privateCallees ?? []) {
+    const ownCallees = [
+      ...(analysis?.privateCallees ?? []),
+      ...(analysis?.publicCallees ?? []),
+    ];
+    for (const callee of ownCallees) {
       if (!methodNames.has(callee) || seen.has(callee)) continue;
       seen.add(callee);
       for (const field of resolve(callee, seen)) fields.add(field);
@@ -752,6 +823,31 @@ export function effectiveFieldsByMethod(
     fieldsByMethod.set(methodName, resolve(methodName, new Set([methodName])));
   }
   return fieldsByMethod;
+}
+
+export function accessorMethodNames(
+  classInfo,
+  methodsByKey,
+  methodAnalysisByKey,
+) {
+  const accessors = new Set();
+  for (const method of classInfo.methods) {
+    if (method.name.startsWith("#")) continue;
+    const key = `${classInfo.filePath}:${classInfo.name}:${method.name}`;
+    const analysis = methodAnalysisByKey.get(key);
+    const isStatic = methodsByKey.get(key)?.isStatic ?? false;
+    if (
+      analysis !== undefined
+      && !isStatic
+      && analysis.parameterCount === 0
+      && analysis.branches === 0
+      && analysis.returnsFieldLiteral
+      && analysis.ownFields.length > 0
+    ) {
+      accessors.add(method.name);
+    }
+  }
+  return accessors;
 }
 
 export function lcom96b(
@@ -1518,7 +1614,7 @@ export function detectProblems(
         methods: [method.name],
         line,
         evidence: [
-          "does not access any instance field directly or through private helpers",
+          "does not access any instance field directly or through own methods",
           ...(analysis.privateCallees.length > 0
             ? [`${analysis.privateCallees.length} private delegations`]
             : []),
@@ -1531,6 +1627,40 @@ export function detectProblems(
         ],
       });
     }
+  }
+
+  const accessors = accessorMethodNames(
+    classInfo,
+    methodsByKey,
+    methodAnalysisByKey,
+  );
+  const accessorConsumers = new Map();
+  for (const { method, analysis, isStatic } of methods) {
+    if (isStatic || analysis.ownFields.length > 0) continue;
+    for (const accessor of analysis.accessorConsumptions ?? []) {
+      if (!accessors.has(accessor)) continue;
+      const consumers = accessorConsumers.get(accessor) ?? [];
+      consumers.push(method.name);
+      accessorConsumers.set(accessor, consumers);
+    }
+  }
+  for (const [accessor, consumers] of accessorConsumers) {
+    const uniqueConsumers = [...new Set(consumers)];
+    problems.push({
+      type: "accessor_indirection",
+      severity: SEVERITY_WEIGHTS.accessor_indirection,
+      title: "Accessor indirection (read fields directly)",
+      method: uniqueConsumers.join(", "),
+      methods: uniqueConsumers,
+      line: null,
+      evidence: [
+        `${uniqueConsumers.join(", ")} read own state through the ${accessor} accessor`,
+      ],
+      guidance: [
+        "read the private fields directly instead of round-tripping own state through a public accessor",
+        "keep the accessor for external callers, but stop using it inside this class",
+      ],
+    });
   }
 
   const foreignReceiversByType = new Map();

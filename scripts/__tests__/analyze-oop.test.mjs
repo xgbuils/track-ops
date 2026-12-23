@@ -9,18 +9,26 @@ import {
 function analysis({
   branches = 0,
   privateCallees = [],
+  publicCallees = [],
   ownFields = [],
   foreignAccesses = 0,
+  accessorConsumptions = [],
+  parameterCount = 0,
+  returnsFieldLiteral = false,
 } = {}) {
   return {
     branches,
     privateCallees,
+    publicCallees,
     ownFields,
     ownFieldReads: [],
     foreignAccesses,
     argumentTuples: [],
     parameterReceivers: [],
     constructedTypes: [],
+    accessorConsumptions,
+    parameterCount,
+    returnsFieldLiteral,
   };
 }
 
@@ -160,5 +168,111 @@ describe("analyze-oop cohesion", () => {
     );
     expect(orchestrator).toBeDefined();
     expect(orchestrator.method).toBe("execute");
+  });
+});
+
+describe("analyze-oop accessor indirection", () => {
+  it("flags methods that read own state through a public accessor", () => {
+    const fixture = buildFixture({
+      name: "AccessorIndirection",
+      filePath: "src/__fixtures__/AccessorIndirection.ts",
+      methods: [
+        {
+          name: "toPrimitive",
+          analysis: {
+            ownFields: ["#x", "#y", "#z"],
+            parameterCount: 0,
+            branches: 0,
+            returnsFieldLiteral: true,
+          },
+        },
+        {
+          name: "dot",
+          analysis: {
+            ownFields: [],
+            publicCallees: ["toPrimitive"],
+            accessorConsumptions: ["toPrimitive"],
+            parameterCount: 1,
+          },
+        },
+      ],
+      fields: [{ name: "#x" }, { name: "#y" }, { name: "#z" }],
+    });
+
+    const problem = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "accessor_indirection",
+    );
+    expect(problem).toBeDefined();
+    expect(problem.method).toBe("dot");
+    expect(
+      detectedProblems(fixture).some(
+        (candidate) => candidate.type === "misplaced_behavior",
+      ),
+    ).toBe(false);
+  });
+
+  it("still flags genuine misplaced behavior", () => {
+    const fixture = buildFixture({
+      name: "Misplaced",
+      filePath: "src/__fixtures__/Misplaced.ts",
+      methods: [
+        {
+          name: "compute",
+          analysis: {
+            ownFields: [],
+            foreignAccesses: 2,
+            parameterCount: 1,
+          },
+        },
+      ],
+      fields: [{ name: "#value" }],
+    });
+
+    const misplaced = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "misplaced_behavior",
+    );
+    expect(misplaced).toBeDefined();
+    expect(misplaced.method).toBe("compute");
+    expect(
+      detectedProblems(fixture).some(
+        (candidate) => candidate.type === "accessor_indirection",
+      ),
+    ).toBe(false);
+  });
+
+  it("does not flag own methods that are not pure accessors", () => {
+    const fixture = buildFixture({
+      name: "OwnComputation",
+      filePath: "src/__fixtures__/OwnComputation.ts",
+      methods: [
+        {
+          name: "magnitude",
+          analysis: {
+            ownFields: ["#x"],
+            parameterCount: 0,
+            branches: 0,
+            returnsFieldLiteral: false,
+          },
+        },
+        {
+          name: "compute",
+          analysis: {
+            ownFields: [],
+            publicCallees: ["magnitude"],
+            accessorConsumptions: ["magnitude"],
+            parameterCount: 0,
+          },
+        },
+      ],
+      fields: [{ name: "#x" }],
+    });
+
+    const problems = detectedProblems(fixture);
+    expect(
+      problems.some((problem) => problem.type === "accessor_indirection"),
+    ).toBe(false);
+    expect(
+      problems.some((problem) => problem.type === "misplaced_behavior"),
+    ).toBe(false);
   });
 });
