@@ -97,6 +97,22 @@ export class Coordinate {
     );
   }
 
+  /**
+   * @returns the coordinate at `parameter` toward `target`: 0 returns `this`,
+   * 1 returns `target`, and negative values extend in the opposite direction.
+   * The result preserves `this` radius and tolerance.
+   */
+  toward(target: Coordinate, parameter: number): Coordinate {
+    if (parameter === 0) return this;
+    if (parameter === 1) return target;
+
+    const { longitudeDiff, latitudeDiff } = this.diff(target).toPrimitive();
+    return this.#coordinateAt(
+      this.#longitude + parameter * longitudeDiff,
+      this.#latitude + parameter * latitudeDiff,
+    );
+  }
+
   min(coord: Coordinate) {
     return this.#coordinateAt(
       Math.min(this.#longitude, coord.#longitude),

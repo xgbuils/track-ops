@@ -28,4 +28,11 @@ export class CoordinateDiff {
     }
     return Math.sign(this.#latitudeDiff) as StepValue;
   }
+
+  toPrimitive() {
+    return {
+      longitudeDiff: this.#longitudeDiff,
+      latitudeDiff: this.#latitudeDiff,
+    }
+  }
 }

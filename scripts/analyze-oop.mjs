@@ -40,11 +40,13 @@ const SEVERITY_WEIGHTS = {
   misplaced_behavior: 2,
   construction_data: 2,
   accessor_indirection: 2,
+  primitive_unpacking: 2,
 };
 const PROBLEM_PRIORITY = {
   tramp_collaborator: 0,
   misplaced_behavior: 1,
   accessor_indirection: 1,
+  primitive_unpacking: 2,
   orchestrator: 2,
   construction_data: 3,
 };
@@ -59,6 +61,11 @@ const GLOBAL_OBJECTS = new Set([
   "process",
 ]);
 const PRIMITIVE_FIELD_TYPES = new Set(["number", "string", "boolean"]);
+const UNPACKING_MEMBERS = new Set(["toPrimitive", "toPair"]);
+
+function isReferenceLike(text) {
+  return /^[A-Za-z_$]/.test(text);
+}
 
 function isConstructionTarget(className, typeName) {
   return typeName !== null
@@ -189,7 +196,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
 
   const parameters = new Map(
     method.parameters
-      .map((parameter) => {
+      .map((parameter, index) => {
         const name = parameter.name === undefined
           ? null
           : memberName(parameter.name);
@@ -199,6 +206,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
           {
             name,
             type: parameterTypeText(parameter, sourceFile, checker),
+            index,
           },
         ];
       })
@@ -233,8 +241,15 @@ function analyzeMethodBody(method, sourceFile, checker) {
     );
   }
 
-  function walk(node, newArgumentType = null) {
+  function walk(node, newArgumentType = null, shadowedParameters = new Set()) {
     if (isFunctionLike(node) && node !== method) {
+      const nestedParameters = node.parameters
+        .map((parameter) =>
+          parameter.name === undefined ? null : memberName(parameter.name),
+        )
+        .filter((name) => name !== null);
+      const nestedShadowed = new Set([...shadowedParameters, ...nestedParameters]);
+      ts.forEachChild(node, (child) => walk(child, newArgumentType, nestedShadowed));
       return;
     }
 
@@ -301,11 +316,16 @@ function analyzeMethodBody(method, sourceFile, checker) {
 
       if (ts.isIdentifier(node.expression)) {
         const parameter = parameters.get(node.expression.text);
-        if (parameter !== undefined && accessedMember !== null) {
+        if (
+          parameter !== undefined
+          && accessedMember !== null
+          && !shadowedParameters.has(node.expression.text)
+        ) {
           analysis.parameterReceivers.push({
             parameter: parameter.name,
             type: parameter.type,
             member: accessedMember,
+            index: parameter.index,
           });
         }
       }
@@ -345,17 +365,17 @@ function analyzeMethodBody(method, sourceFile, checker) {
       if (constructedType !== null) {
         analysis.constructedTypes.add(constructedType);
       }
-      walk(node.expression, newArgumentType);
+      walk(node.expression, newArgumentType, shadowedParameters);
       for (const typeArgument of node.typeArguments ?? []) {
-        walk(typeArgument, newArgumentType);
+        walk(typeArgument, newArgumentType, shadowedParameters);
       }
       for (const argument of node.arguments ?? []) {
-        walk(argument, constructedType);
+        walk(argument, constructedType, shadowedParameters);
       }
       return;
     }
 
-    ts.forEachChild(node, (child) => walk(child, newArgumentType));
+    ts.forEachChild(node, (child) => walk(child, newArgumentType, shadowedParameters));
   }
 
   walk(method.body ?? method);
@@ -411,7 +431,7 @@ function enclosingCallable(sourceFile, node) {
   return "<top-level>";
 }
 
-function buildTypeScriptData() {
+export function buildTypeScriptData() {
   const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
   if (configFile.error !== undefined) {
     throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, "\n"));
@@ -658,6 +678,9 @@ function buildTypeScriptData() {
               filePath: toProjectPath(sourceFile.fileName),
               line,
               caller: enclosingCallable(sourceFile, node),
+              argumentTexts: (node.arguments ?? []).map((argument) =>
+                argument.getText(sourceFile),
+              ),
             });
             callSitesByKey.set(key, sites);
           }
@@ -1321,7 +1344,7 @@ export function detectStructuralProblems(
   return problems;
 }
 
-function rankClasses(
+export function rankClasses(
   classInfos,
   callSitesByKey,
   methodsByKey,
@@ -1524,6 +1547,67 @@ function detectTechnicalCollaboratorProblem(
   return null;
 }
 
+export function hasTrampData(methodsForType, callSitesByKey, classInfo) {
+  const externalArguments = new Map();
+
+  for (const [methodName, info] of methodsForType) {
+    const key = `${classInfo.filePath}:${classInfo.name}:${methodName}`;
+    for (const site of callSitesByKey.get(key) ?? []) {
+      if (isTestFile(site.filePath)) continue;
+      if (site.caller.startsWith(`${classInfo.name}.`)) continue;
+      if (site.caller === "<top-level>") continue;
+
+      const argument = (site.argumentTexts ?? [])[info.index];
+      if (argument === undefined) continue;
+      const text = argument.trim();
+      if (!isReferenceLike(text)) continue;
+
+      const byCaller = externalArguments.get(site.caller) ?? new Map();
+      const byMethod = byCaller.get(methodName) ?? new Set();
+      byMethod.add(text);
+      byCaller.set(methodName, byMethod);
+      externalArguments.set(site.caller, byCaller);
+    }
+  }
+
+  for (const byCaller of externalArguments.values()) {
+    const methodsByText = new Map();
+    for (const [methodName, texts] of byCaller) {
+      for (const text of texts) {
+        const methods = methodsByText.get(text) ?? new Set();
+        methods.add(methodName);
+        methodsByText.set(text, methods);
+      }
+    }
+    for (const methods of methodsByText.values()) {
+      if (methods.size >= 2) return true;
+    }
+  }
+
+  return false;
+}
+
+export function unpackingByType(methods, classInfo) {
+  const unpackers = new Map();
+
+  for (const { method, analysis, isStatic } of methods) {
+    if (isStatic) continue;
+    for (const receiver of analysis.parameterReceivers) {
+      if (!/^[A-Z]/.test(receiver.type)) continue;
+      if (receiver.type === classInfo.name) continue;
+      if (!UNPACKING_MEMBERS.has(receiver.member)) continue;
+
+      const byMethod = unpackers.get(receiver.type) ?? new Map();
+      const members = byMethod.get(method.name) ?? new Set();
+      members.add(receiver.member);
+      byMethod.set(method.name, members);
+      unpackers.set(receiver.type, byMethod);
+    }
+  }
+
+  return unpackers;
+}
+
 export function detectProblems(
   classInfo,
   methodsByKey,
@@ -1672,18 +1756,20 @@ export function detectProblems(
       if (!/^[A-Z]/.test(receiver.type)) continue;
       if (receiver.type === classInfo.name) continue;
       const byParameter = membersByType.get(receiver.type) ?? new Map();
-      const members = byParameter.get(receiver.parameter) ?? new Set();
-      members.add(receiver.member);
-      byParameter.set(receiver.parameter, members);
+      const info = byParameter.get(receiver.parameter)
+        ?? { members: new Set(), index: receiver.index };
+      info.members.add(receiver.member);
+      byParameter.set(receiver.parameter, info);
       membersByType.set(receiver.type, byParameter);
     }
 
     for (const [type, byParameter] of membersByType) {
-      for (const [parameter, members] of byParameter) {
+      for (const [parameter, info] of byParameter) {
         const methodsForType = foreignReceiversByType.get(type) ?? new Map();
         methodsForType.set(method.name, {
           parameter,
-          members: [...members].sort(),
+          members: [...info.members].sort(),
+          index: info.index,
         });
         foreignReceiversByType.set(type, methodsForType);
       }
@@ -1692,6 +1778,7 @@ export function detectProblems(
 
   for (const [type, methodsForType] of foreignReceiversByType) {
     if (methodsForType.size < 2) continue;
+    if (!hasTrampData(methodsForType, callSitesByKey, classInfo)) continue;
 
     problems.push({
       type: "tramp_collaborator",
@@ -1710,6 +1797,30 @@ export function detectProblems(
         "inject the collaborator once via the constructor",
         "or move the methods that use it onto the collaborator (feature envy)",
         "check whether it should be grouped with other repeated parameters",
+      ],
+    });
+  }
+
+  for (const [type, unpackers] of unpackingByType(methods, classInfo)) {
+    if (unpackers.size < 2) continue;
+
+    problems.push({
+      type: "primitive_unpacking",
+      severity: SEVERITY_WEIGHTS.primitive_unpacking,
+      title: "Repeated primitive unpacking (move onto the value)",
+      method: [...unpackers.keys()].join(", "),
+      methods: [...unpackers.keys()],
+      line: null,
+      evidence: [
+        `${type} is unpacked into primitives in ${unpackers.size} methods`,
+        ...[...unpackers].map(([methodName, members]) =>
+          `${methodName}: calls ${[...members].join(", ")}`,
+        ),
+      ],
+      guidance: [
+        "move the computation that follows the unpacking onto the value's type",
+        "or introduce a value object that encapsulates the unpacked parts",
+        "do not inject a per-call value via the constructor",
       ],
     });
   }

@@ -79,6 +79,22 @@ describe("Coordinate", () => {
     expect(diff.isFirstQuadrant()).toBe(false); // lon diff is +6, lat diff is -5
   });
 
+  it("moves toward a target coordinate by a parameter", () => {
+    const start = new Coordinate(0, 0, EARTH_RADIUS, 10);
+    const end = new Coordinate(10, 20, EARTH_RADIUS, 10);
+
+    expect(start.toward(end, 0)).toBe(start);
+    expect(start.toward(end, 1)).toBe(end);
+    expect(start.toward(end, 0.5).toPrimitive()).toEqual({
+      longitude: 5,
+      latitude: 10,
+    });
+    expect(start.toward(end, -1).toPrimitive()).toEqual({
+      longitude: -10,
+      latitude: -20,
+    });
+  });
+
   it("computes component-wise min and max preserving radius and tolerance", () => {
     const a = new Coordinate(10, 5, EARTH_RADIUS, 15);
     const b = new Coordinate(3, 12, EARTH_RADIUS, 15);

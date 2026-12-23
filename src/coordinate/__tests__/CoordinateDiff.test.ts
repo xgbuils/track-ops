@@ -21,4 +21,11 @@ describe("CoordinateDiff", () => {
     expect(step.isFirstQuadrantStep()).toBe(false);
   });
 
+  it("exposes its components via toPrimitive", () => {
+    expect(new CoordinateDiff(2.5, -1.2).toPrimitive()).toEqual({
+      longitudeDiff: 2.5,
+      latitudeDiff: -1.2,
+    });
+  });
+
 });
