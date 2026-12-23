@@ -14,18 +14,14 @@ export class Vector3 {
   }
 
   dot(vector: Vector3): number {
-    const first = this.toPrimitive();
-    const second = vector.toPrimitive();
-    return first.x * second.x + first.y * second.y + first.z * second.z;
+    return this.#x * vector.#x + this.#y * vector.#y + this.#z * vector.#z;
   }
 
   cross(vector: Vector3): Vector3 {
-    const first = this.toPrimitive();
-    const second = vector.toPrimitive();
     return new Vector3(
-      first.y * second.z - first.z * second.y,
-      first.z * second.x - first.x * second.z,
-      first.x * second.y - first.y * second.x,
+      this.#y * vector.#z - this.#z * vector.#y,
+      this.#z * vector.#x - this.#x * vector.#z,
+      this.#x * vector.#y - this.#y * vector.#x,
     );
   }
 
@@ -34,9 +30,11 @@ export class Vector3 {
   }
 
   add(vector: Vector3): Vector3 {
-    const first = this.toPrimitive();
-    const second = vector.toPrimitive();
-    return new Vector3(first.x + second.x, first.y + second.y, first.z + second.z);
+    return new Vector3(
+      this.#x + vector.#x,
+      this.#y + vector.#y,
+      this.#z + vector.#z,
+    );
   }
 
   toPrimitive(): { x: number; y: number; z: number } {
