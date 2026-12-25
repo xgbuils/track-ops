@@ -1,0 +1,57 @@
+{
+  "source": "src/monotonic-path/BoundaryCut.ts",
+  "class": {
+    "name": "BoundaryCut",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A cut at the path boundary"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "atIndex",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Cut at a vertex index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "between",
+      "score": 0.75,
+      "verdict": "ok",
+      "reasons": [
+        "Terse; 'betweenIndices' would be clearer"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "coord",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the cut coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "location",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the cut location"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

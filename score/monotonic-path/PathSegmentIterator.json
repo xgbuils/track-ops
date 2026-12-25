@@ -1,0 +1,27 @@
+{
+  "source": "src/monotonic-path/PathSegmentIterator.ts",
+  "class": {
+    "name": "PathSegmentIterator",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Iterator over path segments"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "next",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Iterator protocol method"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

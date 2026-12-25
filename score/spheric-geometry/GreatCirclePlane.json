@@ -1,0 +1,57 @@
+{
+  "source": "src/spheric-geometry/GreatCirclePlane.ts",
+  "class": {
+    "name": "GreatCirclePlane",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A great circle plane"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "isDegenerate",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Degenerate predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "unitNormal",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Unit normal vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "angleTo",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Angle to another plane"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "intersectionWith",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Intersection with another plane"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

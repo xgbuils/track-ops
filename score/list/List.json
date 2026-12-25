@@ -1,0 +1,16 @@
+{
+  "source": "src/list/List.ts",
+  "class": {
+    "name": "List",
+    "kind": "interface",
+    "singlePublicMethod": false,
+    "score": 0.95,
+    "verdict": "ok",
+    "reasons": [
+      "Abstract list interface; exact"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": []
+}

@@ -1,0 +1,67 @@
+{
+  "source": "src/segment/Segment.ts",
+  "class": {
+    "name": "Segment",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.95,
+    "verdict": "ok",
+    "reasons": [
+      "A segment; exact"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain object"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPair",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the two endpoints"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isDegenerated",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for a degenerate segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "project",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Projects a coordinate onto the segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "intersection",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Computes the intersection with another segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

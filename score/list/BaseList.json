@@ -1,0 +1,57 @@
+{
+  "source": "src/list/BaseList.ts",
+  "class": {
+    "name": "BaseList",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.85,
+    "verdict": "ok",
+    "reasons": [
+      "Base implementation of List"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "first",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "First element"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "last",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Last element"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "get",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Element by index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "slice",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Sub-list"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

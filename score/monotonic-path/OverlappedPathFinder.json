@@ -1,0 +1,39 @@
+{
+  "source": "src/monotonic-path/OverlappedPathFinder.ts",
+  "class": {
+    "name": "OverlappedPathFinder",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.8,
+    "verdict": "ok",
+    "reasons": [
+      "Finds overlapping cuts between two paths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "#expandArea",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Expands an area by tolerance"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "findOverlappingPathCuts",
+      "score": 0.7,
+      "verdict": "rename",
+      "reasons": [
+        "redundant with the Finder noun; a single-method class should use resolve"
+      ],
+      "suggestedName": "resolve",
+      "suggestedNameReasons": [
+        "returns a value; resolve avoids repeating Finder"
+      ]
+    }
+  ]
+}

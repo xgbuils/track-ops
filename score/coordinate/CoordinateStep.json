@@ -1,0 +1,77 @@
+{
+  "source": "src/coordinate/CoordinateStep.ts",
+  "class": {
+    "name": "CoordinateStep",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A coordinate step direction"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "isEqual",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Equality predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isParallel",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Parallel predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isFirstQuadrantStep",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for first quadrant direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#isMotionless",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for a zero step"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isNegative",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for negative direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toReversed",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Reversed direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

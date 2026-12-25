@@ -1,0 +1,37 @@
+{
+  "source": "src/spheric-geometry/Angle.ts",
+  "class": {
+    "name": "Angle",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "An angle"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "toDegrees",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to degrees"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toRadians",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to radians"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

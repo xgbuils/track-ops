@@ -1,0 +1,57 @@
+{
+  "source": "src/monotonic-path/PathSection.ts",
+  "class": {
+    "name": "PathSection",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A section of a path inside an area"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "start",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Start cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "end",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "End cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "continuesWith",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Checks continuity with the next section"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "mergedWith",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Merges with the next section"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

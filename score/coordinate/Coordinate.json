@@ -1,0 +1,137 @@
+{
+  "source": "src/coordinate/Coordinate.ts",
+  "class": {
+    "name": "Coordinate",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.95,
+    "verdict": "ok",
+    "reasons": [
+      "A geographic coordinate; exact"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "angularTolerance",
+      "score": 0.75,
+      "verdict": "ok",
+      "reasons": [
+        "Reads like a field but is a method; acceptable"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "distance",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Computes distance"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "midpointWith",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Midpoint with another coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "projectToSegment",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Projects onto a segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#coordinateAt",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Builds a coordinate at a position"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isEqual",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Equality predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "diff",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Computes the difference to another coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toward",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Point toward another coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "min",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Coordinate-wise minimum"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "max",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Coordinate-wise maximum"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toString",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "String representation"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain object"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

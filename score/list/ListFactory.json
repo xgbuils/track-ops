@@ -1,0 +1,27 @@
+{
+  "source": "src/list/ListFactory.ts",
+  "class": {
+    "name": "ListFactory",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Creates lists"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates a list"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

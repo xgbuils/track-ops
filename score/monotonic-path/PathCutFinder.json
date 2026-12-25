@@ -1,0 +1,50 @@
+{
+  "source": "src/monotonic-path/PathCutFinder.ts",
+  "class": {
+    "name": "PathCutFinder",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.75,
+    "verdict": "ok",
+    "reasons": [
+      "Entry point that returns cuts; Finder is acceptable"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "execute",
+      "score": 0.6,
+      "verdict": "rename",
+      "reasons": [
+        "returns a value, so it should use resolve, not execute",
+        "find would repeat the Finder noun"
+      ],
+      "suggestedName": "resolve",
+      "suggestedNameReasons": [
+        "single-method class returning a value; resolve avoids repeating Finder"
+      ]
+    },
+    {
+      "name": "#cutsOnSegment",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Cuts on a specific segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#cutsFromInsideIndex",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Cuts starting from an inside index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

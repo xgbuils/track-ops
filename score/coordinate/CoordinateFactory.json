@@ -1,0 +1,37 @@
+{
+  "source": "src/coordinate/CoordinateFactory.ts",
+  "class": {
+    "name": "CoordinateFactory",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Creates coordinates"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates a coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "createFromUnitVector",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates from a unit vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

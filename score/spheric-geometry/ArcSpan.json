@@ -1,0 +1,87 @@
+{
+  "source": "src/spheric-geometry/ArcSpan.ts",
+  "class": {
+    "name": "ArcSpan",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.85,
+    "verdict": "ok",
+    "reasons": [
+      "A span of an arc"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "fromArc",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Static factory from an arc"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "clip",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Clips the span to a range"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "opposite",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Opposite span"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "tangent",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Tangent direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "startPoint",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Start point"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "endPoint",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "End point"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#pointAt",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Point at an angle"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

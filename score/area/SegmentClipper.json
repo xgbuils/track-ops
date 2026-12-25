@@ -1,0 +1,29 @@
+{
+  "source": "src/area/SegmentClipper.ts",
+  "class": {
+    "name": "SegmentClipper",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Clips segments to bounds"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "clip",
+      "score": 0.7,
+      "verdict": "rename",
+      "reasons": [
+        "redundant with Clipper; a single-method class should use resolve"
+      ],
+      "suggestedName": "resolve",
+      "suggestedNameReasons": [
+        "returns a value; the class name already says Clipper"
+      ]
+    }
+  ]
+}

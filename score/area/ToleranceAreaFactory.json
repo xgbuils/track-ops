@@ -1,0 +1,27 @@
+{
+  "source": "src/area/ToleranceAreaFactory.ts",
+  "class": {
+    "name": "ToleranceAreaFactory",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.85,
+    "verdict": "ok",
+    "reasons": [
+      "Area factory that applies tolerance; name is specific"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates a tolerance-expanded area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

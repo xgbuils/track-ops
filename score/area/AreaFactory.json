@@ -1,0 +1,27 @@
+{
+  "source": "src/area/AreaFactory.ts",
+  "class": {
+    "name": "AreaFactory",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Creates areas from two coordinates"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates an area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

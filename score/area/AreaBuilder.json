@@ -1,0 +1,37 @@
+{
+  "source": "src/area/AreaBuilder.ts",
+  "class": {
+    "name": "AreaBuilder",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Builds an area incrementally"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "add",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Adds a coordinate to the bounding box"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "build",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Produces the finished area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

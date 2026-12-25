@@ -1,0 +1,47 @@
+{
+  "source": "src/monotonic-path/PathCrossingSearch.ts",
+  "class": {
+    "name": "PathCrossingSearch",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Searches where the path crosses the area"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "findCutCandidate",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds an inside vertex or crossing segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "findBoundaryIndices",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds the exact boundary indices"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#overlapsArea",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Checks bounding-box overlap with the area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

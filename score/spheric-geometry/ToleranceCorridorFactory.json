@@ -1,0 +1,27 @@
+{
+  "source": "src/spheric-geometry/ToleranceCorridorFactory.ts",
+  "class": {
+    "name": "ToleranceCorridorFactory",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Creates tolerance corridors"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates a corridor"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

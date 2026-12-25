@@ -1,0 +1,57 @@
+{
+  "source": "src/coordinate/CoordinateDiff.ts",
+  "class": {
+    "name": "CoordinateDiff",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Difference between coordinates"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "isFirstQuadrant",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for first quadrant"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toStep",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a step"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toSign",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a sign step; terse but clear"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain object"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

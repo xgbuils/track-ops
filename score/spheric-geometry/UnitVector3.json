@@ -1,0 +1,47 @@
+{
+  "source": "src/spheric-geometry/UnitVector3.ts",
+  "class": {
+    "name": "UnitVector3",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A 3D unit vector"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "normalized",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Static factory returning a normalized vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "opposite",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Opposite unit vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "angularDistance",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Angular distance to another unit vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "source": "src/monotonic-path/MonotonicPathCursor.ts",
+  "class": {
+    "name": "MonotonicPathCursor",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.85,
+    "verdict": "ok",
+    "reasons": [
+      "Cursor over path segments"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "advance",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Advances to the next segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "cutsAtSegment",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Builds cuts for a segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#cutAtCoordinate",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Builds a cut for a coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toSegment",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the current segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "compareEndWith",
+      "score": 0.7,
+      "verdict": "ok",
+      "reasons": [
+        "Awkward phrasing but describes the comparison"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

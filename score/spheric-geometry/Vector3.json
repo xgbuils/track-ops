@@ -1,0 +1,67 @@
+{
+  "source": "src/spheric-geometry/Vector3.ts",
+  "class": {
+    "name": "Vector3",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A 3D vector"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "dot",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Dot product"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "cross",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Cross product"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "magnitude",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Vector magnitude"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "add",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Adds two vectors"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain object"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

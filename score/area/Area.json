@@ -1,0 +1,117 @@
+{
+  "source": "src/area/Area.ts",
+  "class": {
+    "name": "Area",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.95,
+    "verdict": "ok",
+    "reasons": [
+      "Represents an axis-aligned area; the name is exact"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "isVertex",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for being a corner vertex"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#clamp",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Clamps a value into a range"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isBorder",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for being on the border"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#isInner",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for being strictly inside"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "includes",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Checks point membership; 'includes' is a bit generic"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "contains",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Checks whether another area fits inside"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "computeOverlap",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Computes the overlap area; verb matches the new construction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isOverlapping",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Correct, though 'overlaps' would be shorter"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain object"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "clipSegment",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Clips a segment against the area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

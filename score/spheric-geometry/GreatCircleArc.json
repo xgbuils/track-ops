@@ -1,0 +1,107 @@
+{
+  "source": "src/spheric-geometry/GreatCircleArc.ts",
+  "class": {
+    "name": "GreatCircleArc",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "An arc on a great circle"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "fromPositions",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Static factory from positions"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "endpoints",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Endpoints"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#angularLength",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Angular length"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "project",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Projects a point onto the arc"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "midpoint",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Midpoint"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#plane",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Plane of the great circle"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "angleTo",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Angle to another arc"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "planeIntersections",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Intersections with a plane"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "contains",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Contains a point"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

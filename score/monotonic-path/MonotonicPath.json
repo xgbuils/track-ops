@@ -1,0 +1,97 @@
+{
+  "source": "src/monotonic-path/MonotonicPath.ts",
+  "class": {
+    "name": "MonotonicPath",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.95,
+    "verdict": "ok",
+    "reasons": [
+      "A monotonic path; exact"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "normalize",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Normalizes direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "first",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "First coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "last",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Last coordinate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "get",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Coordinate by index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "findPathCuts",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds the cuts inside an area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isEqualStep",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Step equality predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "getArea",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the path area"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toPrimitive",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts to a plain array"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

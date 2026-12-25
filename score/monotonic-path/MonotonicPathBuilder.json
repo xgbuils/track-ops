@@ -1,0 +1,47 @@
+{
+  "source": "src/monotonic-path/MonotonicPathBuilder.ts",
+  "class": {
+    "name": "MonotonicPathBuilder",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Builds a monotonic path incrementally"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "add",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Adds a coordinate to the path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "build",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Produces the finished path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#isValidCoord",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Validates a coordinate step"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

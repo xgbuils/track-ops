@@ -1,0 +1,77 @@
+{
+  "source": "src/list/ReversedList.ts",
+  "class": {
+    "name": "ReversedList",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Reversed view of a list"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "first",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "First element"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "last",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Last element"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "get",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Element by index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "slice",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Sub-list"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "append",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Appends an item"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "prepend",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Prepends an item"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

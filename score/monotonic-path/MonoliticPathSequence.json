@@ -1,0 +1,27 @@
+{
+  "source": "src/monotonic-path/MonoliticPathSequence.ts",
+  "class": {
+    "name": "MonotonicPathSequence",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.7,
+    "verdict": "ok",
+    "reasons": [
+      "Sequence of paths; thin wrapper but name is right"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "get",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Path by index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}
