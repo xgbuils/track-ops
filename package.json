@@ -13,10 +13,14 @@
     "cpd": "jscpd --config .jscpd.json",
     "check:duplication": "npm run cpd && node scripts/check-duplication.mjs",
     "analyze:oop": "node scripts/analyze-oop.mjs",
+    "analyze:naming": "node scripts/analyze-naming.mjs",
+    "align:demo": "node tools/name-alignment/demo.ts",
+    "align:score": "node tools/name-alignment/score.ts",
     "check": "npm run lint && npm run check:types && npm test && npm run check:duplication"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@types/node": "^26.6.12",
     "archunit": "^2.5.5",
     "eslint": "^9.39.1",
     "eslint-plugin-import": "^2.32.0",
@@ -27,5 +31,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.1",
     "vitest": "^4.0.15"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
   }
 }

@@ -100,7 +100,7 @@ describe("Area", () => {
     expect(strictlyInner.contains(outer)).toBe(false);
   });
 
-  it("detects overlapping areas and computes getOverlap", () => {
+  it("detects overlapping areas and computes the overlap", () => {
     const first = makeBaseArea();
     const shiftedNorthEast = new Area(NORTH + 0.1, MID_LAT, EAST + 0.1, MID_LON, factory);
     const insideOverlap = factory.create(2.25, 41.45);
@@ -109,7 +109,7 @@ describe("Area", () => {
     expect(first.isOverlapping(shiftedNorthEast)).toBe(true);
     expect(shiftedNorthEast.isOverlapping(first)).toBe(true);
 
-    const overlap = first.getOverlap(shiftedNorthEast);
+    const overlap = first.computeOverlap(shiftedNorthEast);
     expect(overlap).not.toBeNull();
     expect(overlap!.includes(insideOverlap)).toBe(true);
     expect(overlap!.includes(outsideOverlap)).toBe(false);
@@ -121,7 +121,7 @@ describe("Area", () => {
 
     expect(westArea.isOverlapping(eastAdjacentArea)).toBe(true);
     expect(eastAdjacentArea.isOverlapping(westArea)).toBe(true);
-    expect(westArea.getOverlap(eastAdjacentArea)?.toPrimitive()).toEqual({
+    expect(westArea.computeOverlap(eastAdjacentArea)?.toPrimitive()).toEqual({
       north: NORTH,
       south: SOUTH,
       east: EAST,
@@ -137,7 +137,7 @@ describe("Area", () => {
       2.0,
       factory,
     );
-    const overlap = makeBaseArea().getOverlap(horizontalArea);
+    const overlap = makeBaseArea().computeOverlap(horizontalArea);
 
     expect(overlap?.toPrimitive()).toEqual({
       north: MID_LAT,
@@ -155,7 +155,7 @@ describe("Area", () => {
       MID_LON,
       factory,
     );
-    const overlap = makeBaseArea().getOverlap(verticalArea);
+    const overlap = makeBaseArea().computeOverlap(verticalArea);
 
     expect(overlap?.toPrimitive()).toEqual({
       north: NORTH,
@@ -173,7 +173,7 @@ describe("Area", () => {
       EAST,
       factory,
     );
-    const overlap = makeBaseArea().getOverlap(northeastAdjacent);
+    const overlap = makeBaseArea().computeOverlap(northeastAdjacent);
 
     expect(makeBaseArea().isOverlapping(northeastAdjacent)).toBe(true);
     expect(overlap?.toPrimitive()).toEqual({
@@ -184,12 +184,12 @@ describe("Area", () => {
     });
   });
 
-  it("returns null from getOverlap when areas do not overlap", () => {
+  it("returns null from computeOverlap when areas do not overlap", () => {
     const first = makeBaseArea();
     const disjoint = new Area(42.0, 41.8, 3.0, 2.8, factory);
 
     expect(first.isOverlapping(disjoint)).toBe(false);
-    expect(first.getOverlap(disjoint)).toBeNull();
+    expect(first.computeOverlap(disjoint)).toBeNull();
   });
 
   it("returns a candidate overlap within distance tolerance", () => {
@@ -213,11 +213,11 @@ describe("Area", () => {
       preciseFactory,
     );
 
-    expect(first.getOverlap(nearNorth)).toBeNull();
-    expect(first.getOverlap(
+    expect(first.computeOverlap(nearNorth)).toBeNull();
+    expect(first.computeOverlap(
       expandWithTolerance(nearNorth, preciseFactory, toleranceAreaFactory),
     )).not.toBeNull();
-    expect(first.getOverlap(
+    expect(first.computeOverlap(
       expandWithTolerance(farNorth, preciseFactory, toleranceAreaFactory),
     )).toBeNull();
   });
@@ -246,10 +246,10 @@ describe("Area", () => {
       preciseFactory,
     );
 
-    expect(first.getOverlap(
+    expect(first.computeOverlap(
       expandWithTolerance(withinTolerance, preciseFactory, toleranceAreaFactory),
     )).not.toBeNull();
-    expect(first.getOverlap(
+    expect(first.computeOverlap(
       expandWithTolerance(beyondTolerance, preciseFactory, toleranceAreaFactory),
     )).toBeNull();
   });

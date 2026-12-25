@@ -160,7 +160,7 @@ describe("OverlappedPathFinder", () => {
       it("does not count a degenerate box point as an overlap", () => {
         const pathA = createPath([[0, 0], [0.001, 0.001]]);
         const pathB = createPath([[0.001, 0.001], [0.002, 0.002]]);
-        const boxOverlap = pathA.getArea().getOverlap(pathB.getArea());
+        const boxOverlap = pathA.getArea().computeOverlap(pathB.getArea());
 
         expect(boxOverlap?.toPrimitive()).toEqual({
           north: 0.001,
@@ -175,7 +175,7 @@ describe("OverlappedPathFinder", () => {
       it("returns no cuts when the paths' boxes touch at a corner that one path misses", () => {
         const pathA = createPath([[0, 0], [0.001, 0.001]]);
         const pathB = createPath([[0.001, 0.002], [0.002, 0.001]]);
-        const boxOverlap = pathA.getArea().getOverlap(pathB.getArea());
+        const boxOverlap = pathA.getArea().computeOverlap(pathB.getArea());
 
         expect(boxOverlap?.toPrimitive()).toEqual({
           north: 0.001,

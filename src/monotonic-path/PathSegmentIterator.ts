@@ -3,9 +3,7 @@ import type { MonotonicPath } from "./MonotonicPath.ts";
 import type { MonotonicPathCursor } from "./MonotonicPathCursor.ts";
 import type { MonotonicPathCursorFactory } from "./MonotonicPathCursorFactory.ts";
 
-export class PathSegmentIterator
-  implements IterableIterator<MonotonicPathCursor>
-{
+export class PathSegmentIterator implements Iterator<MonotonicPathCursor> {
   #cursor: MonotonicPathCursor | null;
 
   constructor(
@@ -14,10 +12,6 @@ export class PathSegmentIterator
     cursorFactory: MonotonicPathCursorFactory,
   ) {
     this.#cursor = cursorFactory.create(path, cut);
-  }
-
-  [Symbol.iterator](): IterableIterator<MonotonicPathCursor> {
-    return this;
   }
 
   next(): IteratorResult<MonotonicPathCursor> {

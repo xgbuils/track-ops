@@ -74,7 +74,7 @@ export class Area {
       && this.#isInner(this.#coordinateFactory.create(area.#east, area.#north));
   }
 
-  getOverlap(area: Area): Area | null {
+  computeOverlap(area: Area): Area | null {
     if (this.isOverlapping(area)) {
       return new Area(
         Math.min(this.#north, area.#north),

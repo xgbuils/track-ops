@@ -68,6 +68,6 @@ export class PathCrossingSearch {
     return this.#areaFactory.create(
       this.#path.get(firstIndex),
       this.#path.get(lastIndex),
-    ).getOverlap(this.#area) !== null;
+    ).computeOverlap(this.#area) !== null;
   }
 }

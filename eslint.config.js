@@ -9,6 +9,16 @@ import {
 } from "./eslint-rules/factory-rules.js";
 import { noAccessorIndirection } from "./eslint-rules/accessor-indirection.js";
 import { allowedMethodAccess } from "./eslint-rules/method-access.js";
+import {
+  builderContract,
+  createBuildNotVoid,
+  getNoConstruction,
+  iterableContract,
+  iteratorContract,
+  predicateReturnsBoolean,
+  queryPurity,
+  searchReturnsNullable,
+} from "./eslint-rules/naming-contract.js";
 
 const factoryPlugin = {
   rules: {
@@ -29,6 +39,19 @@ const methodAccessPlugin = {
 const accessorIndirectionPlugin = {
   rules: {
     "no-accessor-indirection": noAccessorIndirection,
+  },
+};
+
+const namingContractPlugin = {
+  rules: {
+    "builder-contract": builderContract,
+    "iterator-contract": iteratorContract,
+    "iterable-contract": iterableContract,
+    "query-purity": queryPurity,
+    "predicate-returns-boolean": predicateReturnsBoolean,
+    "search-returns-nullable": searchReturnsNullable,
+    "create-build-not-void": createBuildNotVoid,
+    "get-no-construction": getNoConstruction,
   },
 };
 
@@ -53,6 +76,7 @@ export default tseslint.config(
       factory: factoryPlugin,
       "method-access": methodAccessPlugin,
       "accessor-indirection": accessorIndirectionPlugin,
+      "naming-contract": namingContractPlugin,
     },
     rules: {
       "max-classes-per-file": ["error", 1],
@@ -62,6 +86,14 @@ export default tseslint.config(
       "factory/no-direct-factory-managed-instantiation": "error",
       "factory/no-factory-method-argument": "error",
       "accessor-indirection/no-accessor-indirection": "warn",
+      "naming-contract/builder-contract": "error",
+      "naming-contract/iterator-contract": "error",
+      "naming-contract/iterable-contract": "error",
+      "naming-contract/query-purity": "error",
+      "naming-contract/predicate-returns-boolean": "error",
+      "naming-contract/search-returns-nullable": "error",
+      "naming-contract/create-build-not-void": "error",
+      "naming-contract/get-no-construction": "error",
       "method-access/allowed-method-access": [
         "error",
         {
