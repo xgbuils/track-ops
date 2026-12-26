@@ -18,6 +18,7 @@ import {
   predicateReturnsBoolean,
   queryPurity,
   searchReturnsNullable,
+  singleMethodContract,
 } from "./eslint-rules/naming-contract.js";
 
 const factoryPlugin = {
@@ -50,6 +51,7 @@ const namingContractPlugin = {
     "query-purity": queryPurity,
     "predicate-returns-boolean": predicateReturnsBoolean,
     "search-returns-nullable": searchReturnsNullable,
+    "single-method-contract": singleMethodContract,
     "create-build-not-void": createBuildNotVoid,
     "get-no-construction": getNoConstruction,
   },
@@ -92,6 +94,7 @@ export default tseslint.config(
       "naming-contract/query-purity": "error",
       "naming-contract/predicate-returns-boolean": "error",
       "naming-contract/search-returns-nullable": "error",
+      "naming-contract/single-method-contract": "error",
       "naming-contract/create-build-not-void": "error",
       "naming-contract/get-no-construction": "error",
       "method-access/allowed-method-access": [

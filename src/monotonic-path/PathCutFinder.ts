@@ -31,7 +31,7 @@ export class PathCutFinder {
    * @precondition area intersects this path
    * @postcondition start and end delimit the path's portion within area
    */
-  execute(): PathSection | null {
+  resolve(): PathSection | null {
     const candidate = this.#search.findCutCandidate();
     if (candidate === null) return null;
     if (candidate.kind === "segment") {

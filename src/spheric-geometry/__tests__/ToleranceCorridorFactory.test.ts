@@ -17,7 +17,7 @@ describe("ToleranceCorridorFactory", () => {
       toUnitVector({ longitude: 0, latitude: 90 }),
     );
 
-    const overlap = factory.create(equator, meridian).overlap(
+    const overlap = factory.create(equator, meridian).resolve(
       ArcSpan.fromArc(equator, crossing)!,
       ArcSpan.fromArc(meridian, crossing)!,
     );

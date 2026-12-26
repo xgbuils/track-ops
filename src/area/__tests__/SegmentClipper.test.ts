@@ -23,7 +23,7 @@ describe("SegmentClipper", () => {
     const start = factory.create(2.15, 41.35);
     const end = factory.create(2.25, 41.45);
 
-    const clipped = makeClipper().clip(start, end);
+    const clipped = makeClipper().resolve(start, end);
 
     expect(clipped).not.toBeNull();
     expect(clipped!.start).toBe(start);
@@ -34,7 +34,7 @@ describe("SegmentClipper", () => {
     const start = factory.create(2.0, 41.4);
     const end = factory.create(2.2, 41.4);
 
-    const clipped = makeClipper().clip(start, end);
+    const clipped = makeClipper().resolve(start, end);
 
     expect(clipped).not.toBeNull();
     expect(clipped!.start.toPrimitive()).toEqual({
@@ -48,6 +48,6 @@ describe("SegmentClipper", () => {
     const start = factory.create(2.2, 41.8);
     const end = factory.create(2.25, 41.9);
 
-    expect(makeClipper().clip(start, end)).toBeNull();
+    expect(makeClipper().resolve(start, end)).toBeNull();
   });
 });

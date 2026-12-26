@@ -17,15 +17,6 @@ function ok(score: number, reasons: string[]): Evaluation {
   return { score, verdict: "ok", reasons, suggestedName: null, suggestedNameReasons: [] };
 }
 
-function rename(
-  score: number,
-  reasons: string[],
-  suggestedName: string,
-  suggestedNameReasons: string[],
-): Evaluation {
-  return { score, verdict: "rename", reasons, suggestedName, suggestedNameReasons };
-}
-
 type FileEvaluation = { class: Evaluation; methods: Record<string, Evaluation> };
 
 const evaluations: Record<string, FileEvaluation> = {
@@ -58,12 +49,7 @@ const evaluations: Record<string, FileEvaluation> = {
   "src/area/SegmentClipper.ts": {
     class: ok(0.9, ["Clips segments to bounds"]),
     methods: {
-      "clip": rename(
-        0.7,
-        ["redundant with Clipper; a single-method class should use resolve"],
-        "resolve",
-        ["returns a value; the class name already says Clipper"],
-      ),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
     },
   },
   "src/area/ToleranceAreaFactory.ts": {
@@ -205,12 +191,7 @@ const evaluations: Record<string, FileEvaluation> = {
     class: ok(0.8, ["Finds overlapping cuts between two paths"]),
     methods: {
       "#expandArea": ok(0.85, ["Expands an area by tolerance"]),
-      "findOverlappingPathCuts": rename(
-        0.7,
-        ["redundant with the Finder noun; a single-method class should use resolve"],
-        "resolve",
-        ["returns a value; resolve avoids repeating Finder"],
-      ),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
     },
   },
   "src/monotonic-path/OverlappingPathCutsBuilder.ts": {
@@ -234,15 +215,7 @@ const evaluations: Record<string, FileEvaluation> = {
     methods: {
       "#cutsFromInsideIndex": ok(0.85, ["Cuts starting from an inside index"]),
       "#cutsOnSegment": ok(0.9, ["Cuts on a specific segment"]),
-      "execute": rename(
-        0.6,
-        [
-          "returns a value, so it should use resolve, not execute",
-          "find would repeat the Finder noun",
-        ],
-        "resolve",
-        ["single-method class returning a value; resolve avoids repeating Finder"],
-      ),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
     },
   },
   "src/monotonic-path/PathSection.ts": {
@@ -334,12 +307,7 @@ const evaluations: Record<string, FileEvaluation> = {
     class: ok(0.85, ["A corridor with tolerance"]),
     methods: {
       "#angularTravel": ok(0.85, ["Angular travel within tolerance"]),
-      "overlap": rename(
-        0.7,
-        ["redundant with Corridor semantics; a single-method class should use resolve"],
-        "resolve",
-        ["returns a value; the class name carries the meaning"],
-      ),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
     },
   },
   "src/spheric-geometry/ToleranceCorridorFactory.ts": {

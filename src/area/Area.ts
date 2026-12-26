@@ -105,6 +105,6 @@ export class Area {
     start: Coordinate,
     end: Coordinate,
   ): { start: Coordinate; end: Coordinate } | null {
-    return this.#clipper.clip(start, end);
+    return this.#clipper.resolve(start, end);
   }
 }

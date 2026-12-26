@@ -130,7 +130,7 @@ export class SegmentIntersection {
       const secondSpan = ArcSpan.fromArc(this.#secondArc, crossing);
       if (firstSpan === null || secondSpan === null) continue;
 
-      const overlap = corridor.overlap(firstSpan, secondSpan);
+      const overlap = corridor.resolve(firstSpan, secondSpan);
       if (overlap === null) continue;
 
       const coordinateFactory = this.#config.coordinateFactory;

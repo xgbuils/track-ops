@@ -34,7 +34,7 @@ export class ToleranceCorridor {
     return Math.asin(Math.max(0, sineRatio));
   }
 
-  overlap(
+  resolve(
     first: ArcSpan,
     second: ArcSpan,
   ): { first: ArcSpan; second: ArcSpan } | null {

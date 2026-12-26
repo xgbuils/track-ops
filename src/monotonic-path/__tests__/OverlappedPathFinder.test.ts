@@ -82,7 +82,7 @@ describe("OverlappedPathFinder", () => {
     pathA: MonotonicPath,
     pathB: MonotonicPath,
   ): OverlappingPathCuts {
-    const overlaps = finder.findOverlappingPathCuts(pathA, pathB);
+    const overlaps = finder.resolve(pathA, pathB);
     expect(overlaps).toHaveLength(1);
     const [overlap] = overlaps;
     expect(overlap).toBeDefined();
@@ -169,7 +169,7 @@ describe("OverlappedPathFinder", () => {
           west: 0.001,
         });
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("returns no cuts when the paths' boxes touch at a corner that one path misses", () => {
@@ -183,14 +183,14 @@ describe("OverlappedPathFinder", () => {
           east: 0.001,
           west: 0.001,
         });
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("does not count an endpoint-to-endpoint contact as an overlap", () => {
         const pathA = createPath([[0, 0], [0.001, 0]]);
         const pathB = createPath([[0.001, 0], [0.002, 0]]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("orders each overlap according to its path when paths run in opposite directions", () => {
@@ -225,7 +225,7 @@ describe("OverlappedPathFinder", () => {
         "does not count an endpoint-to-segment crossing above angle tolerance as overlap when $name",
         ({ first, second }) => {
           expect(
-            finder.findOverlappingPathCuts(createPath(first), createPath(second)),
+            finder.resolve(createPath(first), createPath(second)),
           ).toEqual([]);
         },
       );
@@ -234,7 +234,7 @@ describe("OverlappedPathFinder", () => {
         const pathA = createPath([[0, 0], [0.02, 0.02]]);
         const pathB = createPath([[0, 0.005], [0.02, 0.015]]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
     });
 
@@ -243,21 +243,21 @@ describe("OverlappedPathFinder", () => {
         const pathA = createPath([[0, 0], [0.001, 0]]);
         const pathB = createPath([[0.002, 0], [0.003, 0]]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("returns no cuts when bounding areas overlap but parallel segments do not", () => {
         const pathA = createPath([[0, 0], [0.02, 0.02]]);
         const pathB = createPath([[0, 0.001], [0.02, 0.021]]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("does not treat paths touching only at their shared start at 90 degrees as an overlap", () => {
         const eastPath = createPath([[0, 0], [0.001, 0]]);
         const northPath = createPath([[0, 0], [0, 0.001]]);
 
-        expect(finder.findOverlappingPathCuts(eastPath, northPath)).toEqual([]);
+        expect(finder.resolve(eastPath, northPath)).toEqual([]);
       });
     });
 
@@ -283,7 +283,7 @@ describe("OverlappedPathFinder", () => {
         const pathA = createPath([[-0.001, 0], [0, 0]]);
         const pathB = createPath([[oneMeterAtEquator / 2, 0], [0.001, 0]]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("does not treat an endpoint gap at or above tolerance as contact", () => {
@@ -297,8 +297,8 @@ describe("OverlappedPathFinder", () => {
           [0.001, 0],
         ]);
 
-        expect(finder.findOverlappingPathCuts(pathA, atTolerance)).toEqual([]);
-        expect(finder.findOverlappingPathCuts(pathA, aboveTolerance)).toEqual([]);
+        expect(finder.resolve(pathA, atTolerance)).toEqual([]);
+        expect(finder.resolve(pathA, aboveTolerance)).toEqual([]);
       });
 
       it("finds nearby parallel segments within distance and angle tolerances", () => {
@@ -344,7 +344,7 @@ describe("OverlappedPathFinder", () => {
           -(ANGLE_TOLERANCE_DEGREES + ANGLE_ABOVE_TOLERANCE_DEGREES),
         );
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 
       it("finds parallel segments outside the distance tolerance as disjoint", () => {
@@ -354,7 +354,7 @@ describe("OverlappedPathFinder", () => {
           [0.01, oneMeterAtEquator * 1.5],
         ]);
 
-        expect(finder.findOverlappingPathCuts(pathA, pathB)).toEqual([]);
+        expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
     });
   });
@@ -369,7 +369,7 @@ describe("OverlappedPathFinder", () => {
       [3, 0],
     ]);
 
-    const result = finder.findOverlappingPathCuts(path1, path2);
+    const result = finder.resolve(path1, path2);
 
     expect(result).toHaveLength(1);
     const [[cuts1, cuts2]] = result;
@@ -397,7 +397,7 @@ describe("OverlappedPathFinder", () => {
       [0, 4],
     ]);
 
-    expect(finder.findOverlappingPathCuts(eastPath, northPath)).toEqual([]);
+    expect(finder.resolve(eastPath, northPath)).toEqual([]);
   });
 
   it("returns cuts spanning the entire path when both paths are identical", () => {
@@ -407,7 +407,7 @@ describe("OverlappedPathFinder", () => {
       [4, 4],
     ]);
 
-    const [[cuts1, cuts2]] = finder.findOverlappingPathCuts(path, path);
+    const [[cuts1, cuts2]] = finder.resolve(path, path);
 
     assertCut(cuts1.start(), path, segmentFactory).toBeExactlyAtIndex(0);
     assertCut(cuts1.start(), path, segmentFactory).toHaveEqualCoord(path.first());
@@ -432,7 +432,7 @@ describe("OverlappedPathFinder", () => {
       [7, 7],
     ]);
 
-    expect(finder.findOverlappingPathCuts(path1, path2)).toEqual([]);
+    expect(finder.resolve(path1, path2)).toEqual([]);
   });
 
   it("returns cuts for both paths when they share an overlapping segment", () => {
@@ -449,7 +449,7 @@ describe("OverlappedPathFinder", () => {
       [8, 8],
     ]);
 
-    const result = finder.findOverlappingPathCuts(path1, path2);
+    const result = finder.resolve(path1, path2);
 
     expect(result).toHaveLength(1);
     const [[cuts1, cuts2]] = result;
@@ -478,7 +478,7 @@ describe("OverlappedPathFinder", () => {
       [8, 0],
     ]);
 
-    const [[cuts1, cuts2]] = finder.findOverlappingPathCuts(path1, path2);
+    const [[cuts1, cuts2]] = finder.resolve(path1, path2);
 
     assertCut(cuts1.start(), path1, segmentFactory).toBeExactlyAtIndex(0);
     assertCut(cuts1.end(), path1, segmentFactory).toBeExactlyAtIndex(2);
@@ -510,7 +510,7 @@ describe("OverlappedPathFinder", () => {
       [0.006, 0.006],
     ]);
 
-    const overlaps = finder.findOverlappingPathCuts(pathA, pathB);
+    const overlaps = finder.resolve(pathA, pathB);
 
     expect(overlaps).toHaveLength(2);
     const [[firstA, firstB], [secondA, secondB]] = overlaps;
@@ -531,7 +531,7 @@ describe("OverlappedPathFinder", () => {
     assertCut(secondB.start(), pathB, segmentFactory).toHaveEqualCoord(secondA.start());
     assertCut(secondB.end(), pathB, segmentFactory).toHaveEqualCoord(secondA.end());
 
-    const reversedOverlaps = finder.findOverlappingPathCuts(pathB, pathA);
+    const reversedOverlaps = finder.resolve(pathB, pathA);
     expect(reversedOverlaps).toHaveLength(2);
     const [[reversedFirstB, reversedFirstA], [reversedSecondB, reversedSecondA]] = reversedOverlaps;
     assertCut(reversedFirstA.start(), pathA, segmentFactory).toHaveEqualCoord(firstA.start());
@@ -554,7 +554,7 @@ describe("OverlappedPathFinder", () => {
       [4, 3],
     ]);
 
-    expect(finder.findOverlappingPathCuts(path1, path2)).toEqual([]);
+    expect(finder.resolve(path1, path2)).toEqual([]);
   });
 
   it("returns no overlap for parallel non-collinear paths with overlapping bounding areas", () => {
@@ -569,7 +569,7 @@ describe("OverlappedPathFinder", () => {
       [5, 4],
     ]);
 
-    expect(finder.findOverlappingPathCuts(path1, path2)).toEqual([]);
+    expect(finder.resolve(path1, path2)).toEqual([]);
   });
 
   it("returns no overlap when paths separate and only meet at isolated points", () => {
@@ -593,6 +593,6 @@ describe("OverlappedPathFinder", () => {
       [10, 12],
     ]);
 
-    expect(finder.findOverlappingPathCuts(path1, path2)).toEqual([]);
+    expect(finder.resolve(path1, path2)).toEqual([]);
   });
 });

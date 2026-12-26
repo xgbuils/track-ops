@@ -35,7 +35,7 @@ export class OverlappedPathFinder {
     );
   }
 
-  findOverlappingPathCuts(
+  resolve(
     pathA: MonotonicPath,
     pathB: MonotonicPath,
   ): Array<OverlappingPathCuts> {

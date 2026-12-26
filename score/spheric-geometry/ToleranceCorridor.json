@@ -24,16 +24,14 @@
       "suggestedNameReasons": []
     },
     {
-      "name": "overlap",
-      "score": 0.7,
-      "verdict": "rename",
+      "name": "resolve",
+      "score": 0.9,
+      "verdict": "ok",
       "reasons": [
-        "redundant with Corridor semantics; a single-method class should use resolve"
+        "Single-method class; resolve is the correct generic name"
       ],
-      "suggestedName": "resolve",
-      "suggestedNameReasons": [
-        "returns a value; the class name carries the meaning"
-      ]
+      "suggestedName": null,
+      "suggestedNameReasons": []
     }
   ]
 }

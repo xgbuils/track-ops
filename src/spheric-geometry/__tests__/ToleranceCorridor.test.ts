@@ -17,7 +17,7 @@ describe("ToleranceCorridor", () => {
     );
 
     expect(
-      new ToleranceCorridor(first, sameRay, 0.001).overlap(
+      new ToleranceCorridor(first, sameRay, 0.001).resolve(
         ArcSpan.fromArc(first, crossing)!,
         ArcSpan.fromArc(sameRay, crossing)!,
       ),
@@ -36,7 +36,7 @@ describe("ToleranceCorridor", () => {
     );
     const corridor = new ToleranceCorridor(equator, meridian, 0.001);
 
-    const overlap = corridor.overlap(
+    const overlap = corridor.resolve(
       ArcSpan.fromArc(equator, crossing)!,
       ArcSpan.fromArc(meridian, crossing)!,
     );

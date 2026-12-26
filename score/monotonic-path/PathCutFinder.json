@@ -14,17 +14,14 @@
   },
   "methods": [
     {
-      "name": "execute",
-      "score": 0.6,
-      "verdict": "rename",
+      "name": "resolve",
+      "score": 0.9,
+      "verdict": "ok",
       "reasons": [
-        "returns a value, so it should use resolve, not execute",
-        "find would repeat the Finder noun"
+        "Single-method class; resolve is the correct generic name"
       ],
-      "suggestedName": "resolve",
-      "suggestedNameReasons": [
-        "single-method class returning a value; resolve avoids repeating Finder"
-      ]
+      "suggestedName": null,
+      "suggestedNameReasons": []
     },
     {
       "name": "#cutsOnSegment",

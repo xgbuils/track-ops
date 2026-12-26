@@ -14,7 +14,7 @@ export class SegmentClipper {
     this.#bounds = bounds;
   }
 
-  clip(
+  resolve(
     start: Coordinate,
     end: Coordinate,
   ): { start: Coordinate; end: Coordinate } | null {

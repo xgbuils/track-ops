@@ -1,4 +1,15 @@
 const ITERATOR_PROTOCOL_METHODS = new Set(["next", "return", "throw"]);
+const DATA_ACCESSOR_NAMES = new Set([
+  "get",
+  "first",
+  "last",
+  "slice",
+  "prepend",
+  "append",
+  "at",
+  "has",
+]);
+const SINGLE_METHOD_EXEMPT_SUFFIXES = ["Iterator", "Iterable", "Factory", "Builder"];
 
 function isTestFile(context) {
   const file = context.filename ?? context.getFilename?.() ?? "";
@@ -308,6 +319,73 @@ export const getNoConstruction = {
         if (name === null || !/^get/.test(name)) return;
         if (contains(node.value.body, (child) => child.type === "NewExpression")) {
           context.report({ node: node.key, messageId: "constructs", data: { name } });
+        }
+      },
+    };
+  },
+};
+
+export const singleMethodContract = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Single-method classes must use execute/test/resolve.",
+    },
+    messages: {
+      wrongName:
+        "Class '{{class}}' has a single public method '{{method}}'. Its return type is '{{type}}', so the method must be named '{{expected}}'. Rename '{{method}}' to '{{expected}}' and update its callers and tests.",
+      renameSuggestion: "Rename '{{method}}' to '{{expected}}'.",
+    },
+    schema: [],
+  },
+  create(context) {
+    if (isTestFile(context)) return {};
+    return {
+      ClassDeclaration(node) {
+        const className = node.id?.name;
+        if (className == null) return;
+        if (
+          SINGLE_METHOD_EXEMPT_SUFFIXES.some((suffix) =>
+            className.endsWith(suffix),
+          )
+        ) {
+          return;
+        }
+
+        const methods = publicMethods(node);
+        if (methods.length !== 1) return;
+        const method = methods[0];
+        if (DATA_ACCESSOR_NAMES.has(method.name)) return;
+
+        const typeNode = method.node.value.returnType?.typeAnnotation;
+        if (typeNode == null) return;
+        const typeText = context.sourceCode.getText(typeNode);
+        const expected = typeText === "void" || typeText === "Promise<void>"
+          ? "execute"
+          : typeText === "boolean" || typeText === "Promise<boolean>"
+            ? "test"
+            : "resolve";
+
+        if (method.name !== expected) {
+          context.report({
+            node: method.node.key,
+            messageId: "wrongName",
+            data: {
+              class: className,
+              method: method.name,
+              expected,
+              type: typeText,
+            },
+            suggest: [
+              {
+                messageId: "renameSuggestion",
+                data: { method: method.name, expected },
+                fix(fixer) {
+                  return fixer.replaceText(method.node.key, expected);
+                },
+              },
+            ],
+          });
         }
       },
     };

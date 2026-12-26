@@ -82,7 +82,7 @@ export class MonotonicPath {
       area,
       new PathCrossingSearch(this, area, this.#areaFactory),
       this.#segmentFactory,
-    ).execute();
+    ).resolve();
   }
 
   isEqualStep(other: MonotonicPath): boolean {
