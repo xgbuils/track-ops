@@ -20,6 +20,17 @@ test layout. This page only covers what those tools do not enforce.
 - Accumulate state through `add(...)` and produce the finished object through
   `build()` (see `AreaBuilder`, `MonotonicPathBuilder`).
 
+## Method design
+
+- Return the minimal honest value. If only the entry cut is needed, return
+  `BoundaryCut | null`, not a section with a fabricated `end`. `null` is a
+  valid answer, not a failure.
+- Validate preconditions only where they are not already guaranteed by
+  construction. If a collaborator builds a value that already satisfies the
+  invariant, do not re-check it.
+- A method name should say what it does, nothing more. Avoid generic names
+  that repeat the class's own semantics.
+
 ## Verification
 
 - `npm run check` runs lint, type-check, tests, and the duplication policy.

@@ -33,35 +33,6 @@ describe("Coordinate", () => {
     );
   });
 
-  it("returns latitude and longitude tolerances in degrees", () => {
-    const tolerance = 100;
-    const equator = new Coordinate(0, 0, EARTH_RADIUS, tolerance);
-    const highLatitude = new Coordinate(0, 60, EARTH_RADIUS, tolerance);
-    const expectedLatitudeTolerance = tolerance / EARTH_RADIUS * 180 / Math.PI;
-
-    expect(equator.angularTolerance().latitude).toBeCloseTo(
-      expectedLatitudeTolerance,
-      12,
-    );
-    expect(equator.angularTolerance().longitude).toBeCloseTo(
-      expectedLatitudeTolerance,
-      12,
-    );
-    expect(highLatitude.angularTolerance().latitude).toBeCloseTo(
-      expectedLatitudeTolerance,
-      12,
-    );
-    expect(highLatitude.angularTolerance().longitude).toBeGreaterThan(
-      equator.angularTolerance().longitude,
-    );
-  });
-
-  it("returns a full longitude margin at the pole", () => {
-    const coordinate = new Coordinate(0, 90, EARTH_RADIUS, 100);
-
-    expect(coordinate.angularTolerance().longitude).toBe(180);
-  });
-
   it("checks equality against tolerance", () => {
     const base = new Coordinate(0, 0, EARTH_RADIUS, 200_000);
     const near = new Coordinate(0, 1, EARTH_RADIUS, 200_000); // ~111.2 km < 200 km

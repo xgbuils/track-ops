@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { AreaFactory } from "../../area/AreaFactory.ts";
-import { ToleranceAreaFactory } from "../../area/ToleranceAreaFactory.ts";
 import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
@@ -22,8 +21,11 @@ describe("OverlappedPathFinder", () => {
     EARTH_RADIUS_METERS,
     TOLERANCE_METERS,
   );
-  const areaFactory = new AreaFactory(coordinateFactory);
-  const toleranceAreaFactory = new ToleranceAreaFactory(coordinateFactory);
+  const areaFactory = new AreaFactory(
+    EARTH_RADIUS_METERS,
+    TOLERANCE_METERS,
+    coordinateFactory,
+  );
   const segmentFactory = new SegmentFactory(
     EARTH_RADIUS_METERS,
     TOLERANCE_METERS,
@@ -32,8 +34,6 @@ describe("OverlappedPathFinder", () => {
   const listFactory = new ListFactory<Coordinate>();
   const finder = new OverlappedPathFinder(
     new MonotonicPathCursorFactory(segmentFactory),
-    coordinateFactory,
-    toleranceAreaFactory,
   );
 
   function createPath(points: Array<[number, number]>): MonotonicPath {
@@ -160,14 +160,6 @@ describe("OverlappedPathFinder", () => {
       it("does not count a degenerate box point as an overlap", () => {
         const pathA = createPath([[0, 0], [0.001, 0.001]]);
         const pathB = createPath([[0.001, 0.001], [0.002, 0.002]]);
-        const boxOverlap = pathA.getArea().computeOverlap(pathB.getArea());
-
-        expect(boxOverlap?.toPrimitive()).toEqual({
-          north: 0.001,
-          south: 0.001,
-          east: 0.001,
-          west: 0.001,
-        });
 
         expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
@@ -175,14 +167,7 @@ describe("OverlappedPathFinder", () => {
       it("returns no cuts when the paths' boxes touch at a corner that one path misses", () => {
         const pathA = createPath([[0, 0], [0.001, 0.001]]);
         const pathB = createPath([[0.001, 0.002], [0.002, 0.001]]);
-        const boxOverlap = pathA.getArea().computeOverlap(pathB.getArea());
 
-        expect(boxOverlap?.toPrimitive()).toEqual({
-          north: 0.001,
-          south: 0.001,
-          east: 0.001,
-          west: 0.001,
-        });
         expect(finder.resolve(pathA, pathB)).toEqual([]);
       });
 

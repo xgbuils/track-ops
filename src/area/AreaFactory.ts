@@ -3,9 +3,17 @@ import type { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
 import { Area } from "./Area.ts";
 
 export class AreaFactory {
+  #radius: number;
+  #tolerance: number;
   #coordinateFactory: CoordinateFactory;
 
-  constructor(coordinateFactory: CoordinateFactory) {
+  constructor(
+    radius: number,
+    tolerance: number,
+    coordinateFactory: CoordinateFactory,
+  ) {
+    this.#radius = radius;
+    this.#tolerance = tolerance;
     this.#coordinateFactory = coordinateFactory;
   }
 
@@ -21,7 +29,9 @@ export class AreaFactory {
       south,
       east,
       west,
+      this.#radius,
+      this.#tolerance,
       this.#coordinateFactory
-    )
+    );
   }
 }

@@ -1,12 +1,7 @@
-import { CoordinateDiff } from "./CoordinateDiff.ts";
 import type { Segment } from "../segment/Segment.ts";
-import { Angle } from "../spheric-geometry/Angle.ts";
 import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
-import {
-  fromUnitVector,
-  longitudeSpanForAngularDistance,
-  toUnitVector,
-} from "../spheric-geometry/SphericalCoordinates.ts";
+import { fromUnitVector, toUnitVector } from "../spheric-geometry/SphericalCoordinates.ts";
+import { CoordinateDiff } from "./CoordinateDiff.ts";
 
 export class Coordinate {
   #longitude: number;
@@ -24,20 +19,6 @@ export class Coordinate {
     this.#latitude = latitude;
     this.#radius = radius;
     this.#tolerance = tolerance;
-  }
-
-  angularTolerance(): { longitude: number; latitude: number } {
-    const angularToleranceRadians = this.#tolerance / this.#radius;
-
-    return {
-      latitude: Angle.toDegrees(angularToleranceRadians),
-      longitude: Angle.toDegrees(
-        longitudeSpanForAngularDistance(
-          this.#latitude,
-          angularToleranceRadians,
-        ),
-      ),
-    };
   }
 
   distance(coord: Coordinate): number {

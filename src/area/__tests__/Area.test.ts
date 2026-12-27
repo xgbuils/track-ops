@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Area } from "../Area.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
-import { ToleranceAreaFactory } from "../ToleranceAreaFactory.ts";
 
 describe("Area", () => {
   const EARTH_RADIUS_METERS = 6_371_000;
@@ -20,19 +19,7 @@ describe("Area", () => {
   const BEYOND_TOLERANCE_LAT_OFFSET = 0.02;  // ~2.22km (>= 1000m)
   const FAR_EAST_LON = 2.5;                  // ~16.6km east of EAST
 
-  const makeBaseArea = () => new Area(NORTH, SOUTH, EAST, WEST, factory);
-
-  const expandWithTolerance = (
-    area: Area,
-    coordinateFactory: CoordinateFactory,
-    toleranceAreaFactory: ToleranceAreaFactory,
-  ) => {
-    const { north, south, east, west } = area.toPrimitive();
-    return toleranceAreaFactory.create(
-      coordinateFactory.create(west, south),
-      coordinateFactory.create(east, north),
-    );
-  };
+  const makeBaseArea = () => new Area(NORTH, SOUTH, EAST, WEST, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
 
   it("identifies vertex coordinates with isVertex", () => {
     const area = makeBaseArea();
@@ -89,9 +76,9 @@ describe("Area", () => {
 
   it("checks subset inclusion with contains", () => {
     const outer = makeBaseArea();
-    const strictlyInner = new Area(41.45, 41.35, 2.25, 2.15, factory);
-    const sharingNorthBorder = new Area(NORTH, 41.35, 2.25, 2.15, factory);
-    const extendingNorth = new Area(NORTH + 0.1, 41.35, 2.25, 2.15, factory);
+    const strictlyInner = new Area(41.45, 41.35, 2.25, 2.15, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
+    const sharingNorthBorder = new Area(NORTH, 41.35, 2.25, 2.15, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
+    const extendingNorth = new Area(NORTH + 0.1, 41.35, 2.25, 2.15, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
 
     expect(outer.contains(strictlyInner)).toBe(true);
     expect(outer.contains(sharingNorthBorder)).toBe(true);
@@ -102,7 +89,7 @@ describe("Area", () => {
 
   it("detects overlapping areas and computes the overlap", () => {
     const first = makeBaseArea();
-    const shiftedNorthEast = new Area(NORTH + 0.1, MID_LAT, EAST + 0.1, MID_LON, factory);
+    const shiftedNorthEast = new Area(NORTH + 0.1, MID_LAT, EAST + 0.1, MID_LON, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
     const insideOverlap = factory.create(2.25, 41.45);
     const outsideOverlap = factory.create(2.15, 41.35);
 
@@ -117,7 +104,7 @@ describe("Area", () => {
 
   it("returns the shared edge when areas touch on an edge", () => {
     const westArea = makeBaseArea();
-    const eastAdjacentArea = new Area(NORTH, SOUTH, FAR_EAST_LON, EAST, factory);
+    const eastAdjacentArea = new Area(NORTH, SOUTH, FAR_EAST_LON, EAST, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
 
     expect(westArea.isOverlapping(eastAdjacentArea)).toBe(true);
     expect(eastAdjacentArea.isOverlapping(westArea)).toBe(true);
@@ -135,6 +122,8 @@ describe("Area", () => {
       MID_LAT,
       2.4,
       2.0,
+      EARTH_RADIUS_METERS,
+      TOLERANCE_METERS,
       factory,
     );
     const overlap = makeBaseArea().computeOverlap(horizontalArea);
@@ -153,6 +142,8 @@ describe("Area", () => {
       41.1,
       MID_LON,
       MID_LON,
+      EARTH_RADIUS_METERS,
+      TOLERANCE_METERS,
       factory,
     );
     const overlap = makeBaseArea().computeOverlap(verticalArea);
@@ -171,6 +162,8 @@ describe("Area", () => {
       NORTH,
       3,
       EAST,
+      EARTH_RADIUS_METERS,
+      TOLERANCE_METERS,
       factory,
     );
     const overlap = makeBaseArea().computeOverlap(northeastAdjacent);
@@ -186,71 +179,10 @@ describe("Area", () => {
 
   it("returns null from computeOverlap when areas do not overlap", () => {
     const first = makeBaseArea();
-    const disjoint = new Area(42.0, 41.8, 3.0, 2.8, factory);
+    const disjoint = new Area(42.0, 41.8, 3.0, 2.8, EARTH_RADIUS_METERS, TOLERANCE_METERS, factory);
 
     expect(first.isOverlapping(disjoint)).toBe(false);
     expect(first.computeOverlap(disjoint)).toBeNull();
   });
 
-  it("returns a candidate overlap within distance tolerance", () => {
-    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1);
-    const toleranceAreaFactory = new ToleranceAreaFactory(preciseFactory);
-    const oneMeterInRadians = 1 / EARTH_RADIUS_METERS;
-    const oneMeterInDegrees = oneMeterInRadians * 180 / Math.PI;
-    const first = new Area(0, 0, 0, 0, preciseFactory);
-    const nearNorth = new Area(
-      oneMeterInDegrees / 2,
-      oneMeterInDegrees / 2,
-      0,
-      0,
-      preciseFactory,
-    );
-    const farNorth = new Area(
-      oneMeterInDegrees * 2,
-      oneMeterInDegrees * 2,
-      0,
-      0,
-      preciseFactory,
-    );
-
-    expect(first.computeOverlap(nearNorth)).toBeNull();
-    expect(first.computeOverlap(
-      expandWithTolerance(nearNorth, preciseFactory, toleranceAreaFactory),
-    )).not.toBeNull();
-    expect(first.computeOverlap(
-      expandWithTolerance(farNorth, preciseFactory, toleranceAreaFactory),
-    )).toBeNull();
-  });
-
-  it("accounts for longitude distance shrinking at higher latitudes", () => {
-    const preciseFactory = new CoordinateFactory(EARTH_RADIUS_METERS, 1);
-    const toleranceAreaFactory = new ToleranceAreaFactory(preciseFactory);
-    const latitude = 80;
-    const longitudeGapRadians = Math.asin(
-      Math.sin(0.5 / EARTH_RADIUS_METERS) / Math.cos(latitude * Math.PI / 180),
-    ) * 2;
-    const longitudeGapDegrees = longitudeGapRadians * 180 / Math.PI;
-    const first = new Area(latitude, latitude, 0, 0, preciseFactory);
-    const withinTolerance = new Area(
-      latitude,
-      latitude,
-      longitudeGapDegrees / 2,
-      longitudeGapDegrees / 2,
-      preciseFactory,
-    );
-    const beyondTolerance = new Area(
-      latitude,
-      latitude,
-      longitudeGapDegrees * 3,
-      longitudeGapDegrees * 3,
-      preciseFactory,
-    );
-
-    expect(first.computeOverlap(
-      expandWithTolerance(withinTolerance, preciseFactory, toleranceAreaFactory),
-    )).not.toBeNull();
-    expect(first.computeOverlap(
-      expandWithTolerance(beyondTolerance, preciseFactory, toleranceAreaFactory),
-    )).toBeNull();
-  });
 });

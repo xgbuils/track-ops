@@ -73,11 +73,3 @@ export function destination(
   };
 }
 
-export function longitudeSpanForAngularDistance(
-  latitude: number,
-  angularDistance: number,
-): number {
-  const latitudeRadians = Angle.toRadians(latitude);
-  const ratio = Math.sin(angularDistance) / Math.cos(latitudeRadians);
-  return ratio >= 1 ? Math.PI : Math.asin(ratio);
-}

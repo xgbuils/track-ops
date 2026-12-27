@@ -41,6 +41,10 @@ const SEVERITY_WEIGHTS = {
   construction_data: 2,
   accessor_indirection: 2,
   primitive_unpacking: 2,
+  loop_stepping: 2,
+  shared_iteration_state: 3,
+  redundant_guard: 1,
+  redundant_method_name: 1,
 };
 const PROBLEM_PRIORITY = {
   tramp_collaborator: 0,
@@ -49,6 +53,10 @@ const PROBLEM_PRIORITY = {
   primitive_unpacking: 2,
   orchestrator: 2,
   construction_data: 3,
+  shared_iteration_state: 0,
+  loop_stepping: 2,
+  redundant_guard: 3,
+  redundant_method_name: 3,
 };
 const GLOBAL_OBJECTS = new Set([
   "Array",
@@ -85,6 +93,15 @@ function memberName(name) {
   }
   if (ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
     return name.text;
+  }
+  if (
+    ts.isComputedPropertyName(name)
+    && ts.isPropertyAccessExpression(name.expression)
+    && ts.isIdentifier(name.expression.expression)
+    && name.expression.expression.text === "Symbol"
+    && name.expression.name.text === "iterator"
+  ) {
+    return "[Symbol.iterator]";
   }
   return null;
 }
@@ -188,6 +205,12 @@ function analyzeMethodBody(method, sourceFile, checker) {
     argumentTuples: [],
     parameterReceivers: [],
     constructedTypes: new Set(),
+    whileLoops: 0,
+    advanceCalls: 0,
+    ownFieldWrites: [],
+    throwStatements: [],
+    containsCalls: [],
+    isGenerator: method.asteriskToken !== undefined,
   };
   const accessorBindings = new Map();
   const accessorConsumptions = new Set();
@@ -260,6 +283,15 @@ function analyzeMethodBody(method, sourceFile, checker) {
       }
     }
 
+    if (ts.isThrowStatement(node)) {
+      analysis.throwStatements.push({
+        line: sourceFile.getLineAndCharacterOfPosition(
+          node.getStart(sourceFile),
+        ).line + 1,
+        text: node.expression?.getText(sourceFile) ?? "",
+      });
+    }
+
     if (ts.isVariableDeclaration(node) && node.initializer !== undefined) {
       const callee = ownCallCallee(node.initializer);
       if (callee !== null && ts.isIdentifier(node.name)) {
@@ -285,6 +317,10 @@ function analyzeMethodBody(method, sourceFile, checker) {
       analysis.branches++;
     }
 
+    if (ts.isWhileStatement(node)) {
+      analysis.whileLoops++;
+    }
+
     if (ts.isPropertyAccessExpression(node)) {
       const isCallee = node.parent !== undefined
         && ts.isCallExpression(node.parent)
@@ -300,6 +336,13 @@ function analyzeMethodBody(method, sourceFile, checker) {
           analysis.ownFieldReads.push({
             field: node.name.text,
             newArgumentType,
+            line: sourceFile.getLineAndCharacterOfPosition(
+              node.name.getStart(sourceFile),
+            ).line + 1,
+          });
+        } else {
+          analysis.ownFieldWrites.push({
+            field: node.name.text,
             line: sourceFile.getLineAndCharacterOfPosition(
               node.name.getStart(sourceFile),
             ).line + 1,
@@ -358,6 +401,19 @@ function analyzeMethodBody(method, sourceFile, checker) {
       ) {
         analysis.publicCallees.add(node.expression.name.text);
       }
+
+      const calleeName = memberName(node.expression.name);
+      if (calleeName === "advance" || calleeName === "next") {
+        analysis.advanceCalls++;
+      }
+      if (calleeName === "contains" || calleeName === "includes") {
+        analysis.containsCalls.push({
+          line: sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          ).line + 1,
+          text: node.expression.getText(sourceFile),
+        });
+      }
     }
 
     if (ts.isNewExpression(node)) {
@@ -393,6 +449,12 @@ function analyzeMethodBody(method, sourceFile, checker) {
     accessorConsumptions: [...accessorConsumptions],
     parameterCount: method.parameters.length,
     returnsFieldLiteral: returnCount > 0 && fieldLiteralReturnCount === returnCount,
+    whileLoops: analysis.whileLoops,
+    advanceCalls: analysis.advanceCalls,
+    ownFieldWrites: analysis.ownFieldWrites,
+    throwStatements: analysis.throwStatements,
+    containsCalls: analysis.containsCalls,
+    isGenerator: analysis.isGenerator,
   };
 }
 
@@ -2116,6 +2178,125 @@ export function detectProblems(
   );
   if (technicalCollaborator !== null) problems.push(technicalCollaborator);
 
+  for (const { method, analysis, isStatic, line } of methods) {
+    if (
+      isStatic
+      || method.name.startsWith("#")
+      || analysis.isGenerator
+      || (analysis.whileLoops ?? 0) === 0
+      || (analysis.advanceCalls ?? 0) === 0
+    ) {
+      continue;
+    }
+    problems.push({
+      type: "loop_stepping",
+      severity: SEVERITY_WEIGHTS.loop_stepping,
+      title: "Loop-driven stepping (extract an iterator)",
+      method: method.name,
+      methods: [method.name],
+      line,
+      evidence: [
+        `${analysis.whileLoops} while loop(s)`,
+        `${analysis.advanceCalls} advance()/next() call(s)`,
+      ],
+      guidance: [
+        "move the stepping logic into an iterator/iterable (next() or [Symbol.iterator]())",
+        "keep the orchestrator as a simple for...of drain over the iterable",
+      ],
+    });
+  }
+
+  for (const { method, analysis, line } of methods) {
+    const writes = analysis.ownFieldWrites ?? [];
+    if (
+      method.name !== "[Symbol.iterator]"
+      || !analysis.isGenerator
+      || writes.length === 0
+    ) {
+      continue;
+    }
+    problems.push({
+      type: "shared_iteration_state",
+      severity: SEVERITY_WEIGHTS.shared_iteration_state,
+      title: "Iteration state lives on the instance",
+      method: method.name,
+      methods: [method.name],
+      line,
+      evidence: writes.map((write) =>
+        `#${write.field} is mutated inside the generator (line ${write.line})`,
+      ),
+      guidance: [
+        "move the cursor/iteration state into local variables inside [Symbol.iterator]()",
+        "keep only configuration fields on the instance so each iteration starts clean",
+      ],
+    });
+  }
+
+  for (const { method, analysis, isStatic, line } of methods) {
+    const throws = analysis.throwStatements ?? [];
+    const containsCalls = analysis.containsCalls ?? [];
+    if (
+      isStatic
+      || method.name.startsWith("#")
+      || throws.length === 0
+      || containsCalls.length === 0
+    ) {
+      continue;
+    }
+    problems.push({
+      type: "redundant_guard",
+      severity: SEVERITY_WEIGHTS.redundant_guard,
+      title: "Possible redundant containment guard",
+      method: method.name,
+      methods: [method.name],
+      line,
+      evidence: [
+        `${throws.length} throw statement(s)`,
+        `${containsCalls.length} contains()/includes() call(s)`,
+        ...throws.map((entry) => `throw at line ${entry.line}: ${entry.text}`),
+      ],
+      guidance: [
+        "verify the guarded value is not already guaranteed by construction; if it is, remove the guard",
+        "keep preconditions only for inputs the caller can actually violate",
+      ],
+    });
+  }
+
+  for (const { method, isStatic, line } of methods) {
+    if (
+      isStatic
+      || method.name.startsWith("#")
+      || method.name === "[Symbol.iterator]"
+    ) {
+      continue;
+    }
+    const className = classInfo.name.toLowerCase();
+    const methodName = method.name.toLowerCase();
+    const redundant = methodName !== className
+      && (
+        methodName.includes(className)
+        || className.startsWith(methodName)
+        || methodName.endsWith(className)
+      );
+    if (!redundant) continue;
+
+    problems.push({
+      type: "redundant_method_name",
+      severity: SEVERITY_WEIGHTS.redundant_method_name,
+      title: "Method name repeats the class responsibility",
+      method: method.name,
+      methods: [method.name],
+      line,
+      evidence: [
+        `${classInfo.name} already carries the semantics; ${method.name} repeats it`,
+      ],
+      guidance: [
+        "rename the method to say only what it does",
+        "for one-method classes prefer execute/test/resolve per the naming contract",
+      ],
+    });
+  }
+
   return problems.sort((first, second) =>
     second.severity - first.severity
     || second.evidence.length - first.evidence.length
@@ -2528,7 +2709,9 @@ function printHelp() {
     "                misplaced behavior, tramp collaborators, missing",
     "                abstractions, pass-through fields, hidden factories,",
     "                technical collaborators (adapters over private state),",
-    "                cycles, high coupling, fragmented cohesion, complexity).",
+    "                cycles, high coupling, fragmented cohesion, complexity,",
+    "                loop-driven stepping, shared iteration state, redundant",
+    "                containment guards, and redundant method names).",
     "  adaptation  = technical collaborators (adapters over private state).",
     "  --worst --prompt prints the worst-ranked class as an actionable prompt.",
     "",

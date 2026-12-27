@@ -3,7 +3,6 @@ import type { Area } from "../../area/Area.ts";
 import { AreaFactory } from "../../area/AreaFactory.ts";
 import type { Coordinate } from "../../coordinate/Coordinate.ts";
 import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
-import { CoordinateStep } from "../../coordinate/CoordinateStep.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { MonotonicPath } from "../MonotonicPath.ts";
@@ -17,7 +16,11 @@ const coordinateFactory = new CoordinateFactory(
   RADIUS_METERS,
   TOLERANCE_METERS,
 );
-const areaFactory = new AreaFactory(coordinateFactory);
+const areaFactory = new AreaFactory(
+  RADIUS_METERS,
+  TOLERANCE_METERS,
+  coordinateFactory,
+);
 const listFactory = new ListFactory<Coordinate>();
 const segmentFactory = new SegmentFactory(
   RADIUS_METERS,
@@ -27,22 +30,25 @@ const segmentFactory = new SegmentFactory(
 
 function createPath(
   points: Array<[number, number]>,
-  step: CoordinateStep,
 ): MonotonicPath {
   const coordinates = points.map(([lon, lat]) =>
     coordinateFactory.create(lon, lat),
   );
   const coords = listFactory.create(coordinates);
   const area = areaFactory.create(coords.first(), coords.last());
-  return new MonotonicPath(coords, step, area, areaFactory, segmentFactory);
+  return new MonotonicPath(
+    coords,
+    area,
+    areaFactory,
+    segmentFactory,
+  );
 }
 
 function createSearch(
   points: Array<[number, number]>,
   targetArea: Area,
-  step = new CoordinateStep(1, 1),
 ): PathCrossingSearch {
-  return new PathCrossingSearch(createPath(points, step), targetArea, areaFactory);
+  return new PathCrossingSearch(createPath(points), targetArea, areaFactory);
 }
 
 function areaBetween(

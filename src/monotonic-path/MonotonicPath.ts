@@ -1,27 +1,23 @@
 import type { Area } from "../area/Area.ts";
 import type { AreaFactory } from "../area/AreaFactory.ts";
 import type { Coordinate } from "../coordinate/Coordinate.ts";
-import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import type { List } from "../list/List.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import { ReversedList } from "../list/ReversedList.ts";
-import { PathCutFinder } from "./PathCutFinder.ts";
+import { BoundaryCut } from "./BoundaryCut.ts";
 import { PathCrossingSearch } from "./PathCrossingSearch.ts";
-import type { PathSection } from "./PathSection.ts";
+import { PathStartCutFinder } from "./PathStartCutFinder.ts";
 
 export { BoundaryCut } from "./BoundaryCut.ts";
-export { PathSection } from "./PathSection.ts";
 
 export class MonotonicPath {
   #coords: List<Coordinate>;
-  #step: CoordinateStep;
   #area: Area;
   #areaFactory: AreaFactory;
   #segmentFactory: SegmentFactory;
 
   constructor(
     coords: List<Coordinate>,
-    step: CoordinateStep,
     area: Area,
     areaFactory: AreaFactory,
     segmentFactory: SegmentFactory,
@@ -30,17 +26,15 @@ export class MonotonicPath {
       throw new RangeError("A monotonic path must have at least two coordinates.");
     }
     this.#coords = coords;
-    this.#step = step;
     this.#area = area;
     this.#areaFactory = areaFactory;
     this.#segmentFactory = segmentFactory;
   }
 
   normalize(): MonotonicPath {
-    if (this.#step.isNegative()) {
+    if (this.first().diff(this.last()).toStep().isNegative()) {
       return new MonotonicPath(
         new ReversedList(this.#coords),
-        this.#step.toReversed(),
         this.#area,
         this.#areaFactory,
         this.#segmentFactory,
@@ -65,32 +59,20 @@ export class MonotonicPath {
     return this.#coords.length;
   }
 
-  /**
-   * @param {Area} area
-   * @returns The path boundaries inside the area, or null if they do not intersect.
-   *
-   * @precondition this.#area.contains(area)
-   * @precondition area intersects this path
-   * @postcondition start and end delimit the path's portion within area
-   */
-  findPathCuts(area: Area): PathSection | null {
-    if (!this.#area.contains(area)) {
-      throw new RangeError("The target area must fit inside the path's area.");
+  startCutOverlappingPath(other: MonotonicPath): BoundaryCut | null {
+    const candidateArea = this.#area.computeOverlap(
+      other.#area.expandTolerance(),
+    );
+    if (candidateArea === null) {
+      return null;
     }
-    return new PathCutFinder(
+    return new PathStartCutFinder(
       this,
-      area,
-      new PathCrossingSearch(this, area, this.#areaFactory),
+      candidateArea,
+      new PathCrossingSearch(this, candidateArea, this.#areaFactory),
       this.#segmentFactory,
-    ).resolve();
-  }
-
-  isEqualStep(other: MonotonicPath): boolean {
-    return this.#step.isEqual(other.#step);
-  }
-
-  getArea(): Area {
-    return this.#area;
+    ).resolve()
+      ?? BoundaryCut.atIndex(0, this.first());
   }
 
   toPrimitive() {

@@ -15,6 +15,12 @@ function analysis({
   accessorConsumptions = [],
   parameterCount = 0,
   returnsFieldLiteral = false,
+  whileLoops = 0,
+  advanceCalls = 0,
+  ownFieldWrites = [],
+  throwStatements = [],
+  containsCalls = [],
+  isGenerator = false,
 } = {}) {
   return {
     branches,
@@ -29,6 +35,12 @@ function analysis({
     accessorConsumptions,
     parameterCount,
     returnsFieldLiteral,
+    whileLoops,
+    advanceCalls,
+    ownFieldWrites,
+    throwStatements,
+    containsCalls,
+    isGenerator,
   };
 }
 
@@ -168,6 +180,94 @@ describe("analyze-oop cohesion", () => {
     );
     expect(orchestrator).toBeDefined();
     expect(orchestrator.method).toBe("execute");
+  });
+});
+
+describe("analyze-oop refactoring smells", () => {
+  it("flags loop-driven stepping", () => {
+    const fixture = buildFixture({
+      name: "TwoPathScanner",
+      filePath: "src/__fixtures__/TwoPathScanner.ts",
+      methods: [
+        {
+          name: "resolve",
+          analysis: { whileLoops: 1, advanceCalls: 2 },
+        },
+      ],
+      fields: [],
+    });
+
+    const problem = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "loop_stepping",
+    );
+    expect(problem).toBeDefined();
+    expect(problem.method).toBe("resolve");
+  });
+
+  it("flags iteration state stored on the instance", () => {
+    const fixture = buildFixture({
+      name: "CursorIterable",
+      filePath: "src/__fixtures__/CursorIterable.ts",
+      methods: [
+        {
+          name: "[Symbol.iterator]",
+          analysis: {
+            isGenerator: true,
+            ownFieldWrites: [{ field: "current", line: 12 }],
+          },
+        },
+      ],
+      fields: [{ name: "#current" }],
+    });
+
+    const problem = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "shared_iteration_state",
+    );
+    expect(problem).toBeDefined();
+    expect(problem.evidence[0]).toContain("#current");
+  });
+
+  it("flags possible redundant containment guards", () => {
+    const fixture = buildFixture({
+      name: "OverlapFinder",
+      filePath: "src/__fixtures__/OverlapFinder.ts",
+      methods: [
+        {
+          name: "resolve",
+          analysis: {
+            throwStatements: [{ line: 8, text: "new RangeError()" }],
+            containsCalls: [{ line: 6, text: "this.#area.contains(candidate)" }],
+          },
+        },
+      ],
+      fields: [{ name: "#area" }],
+    });
+
+    const problem = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "redundant_guard",
+    );
+    expect(problem).toBeDefined();
+    expect(problem.method).toBe("resolve");
+  });
+
+  it("flags method names that repeat the class responsibility", () => {
+    const fixture = buildFixture({
+      name: "Area",
+      filePath: "src/__fixtures__/Area.ts",
+      methods: [
+        {
+          name: "computeArea",
+          analysis: {},
+        },
+      ],
+      fields: [],
+    });
+
+    const problem = detectedProblems(fixture).find(
+      (candidate) => candidate.type === "redundant_method_name",
+    );
+    expect(problem).toBeDefined();
+    expect(problem.method).toBe("computeArea");
   });
 });
 

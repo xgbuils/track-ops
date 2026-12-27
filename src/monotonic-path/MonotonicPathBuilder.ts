@@ -45,7 +45,6 @@ export class MonotonicPathBuilder {
   build() {
     return new MonotonicPath(
       this.#listFactory.create(this.#coords),
-      this.#step,
       this.#areaBuilder.build(),
       this.#areaFactory,
       this.#segmentFactory,

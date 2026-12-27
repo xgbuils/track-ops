@@ -17,7 +17,11 @@ const coordinateFactory = new CoordinateFactory(
   EARTH_RADIUS_METERS,
   TOLERANCE_METERS,
 );
-const areaFactory = new AreaFactory(coordinateFactory);
+const areaFactory = new AreaFactory(
+  EARTH_RADIUS_METERS,
+  TOLERANCE_METERS,
+  coordinateFactory,
+);
 const segmentFactory = new SegmentFactory(
   EARTH_RADIUS_METERS,
   TOLERANCE_METERS,
