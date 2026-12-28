@@ -6,7 +6,7 @@ import { ListFactory } from "../../list/ListFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import type { MonotonicPath } from "../MonotonicPath.ts";
 import { MonotonicPathBuilder } from "../MonotonicPathBuilder.ts";
-import { assertCut } from "./assertCut.ts";
+import { createAsserter } from "./assertCut.ts";
 
 const RADIUS_METERS = 6_371_000;
 const TOLERANCE_METERS = 1;
@@ -27,6 +27,7 @@ const segmentFactory = new SegmentFactory(
   TOLERANCE_METERS,
   ANGLE_TOLERANCE_DEGREES,
 );
+const { assertCut } = createAsserter(segmentFactory);
 
 function createPath(points: Array<[number, number]>): MonotonicPath {
   const builder = new MonotonicPathBuilder(
@@ -61,7 +62,7 @@ describe("MonotonicPath.startCutOverlappingPath", () => {
     if (cut === null) {
       throw new Error("Expected an overlapping start cut.");
     }
-    assertCut(cut, path, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cut, path).toBeExactlyAtIndex(0);
     expect(cut.coord().isEqual(path.first())).toBe(true);
   });
 
@@ -73,7 +74,7 @@ describe("MonotonicPath.startCutOverlappingPath", () => {
     if (cut === null) {
       throw new Error("Expected an overlapping start cut.");
     }
-    assertCut(cut, path, segmentFactory).toBeBetweenIndices(0, 1);
+    assertCut(cut, path).toBeBetweenIndices(0, 1);
   });
 
   it("falls back to the first vertex when the overlapping region does not touch the path", () => {
@@ -84,7 +85,7 @@ describe("MonotonicPath.startCutOverlappingPath", () => {
     if (cut === null) {
       throw new Error("Expected an overlapping start cut.");
     }
-    assertCut(cut, path, segmentFactory).toBeExactlyAtIndex(0);
+    assertCut(cut, path).toBeExactlyAtIndex(0);
     expect(cut.coord().isEqual(path.first())).toBe(true);
   });
 });
