@@ -6,6 +6,7 @@ import { ListFactory } from "../../list/ListFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import type { MonotonicPath } from "../MonotonicPath.ts";
 import { MonotonicPathBuilder } from "../MonotonicPathBuilder.ts";
+import { MonotonicPathCursorFactory } from "../MonotonicPathCursorFactory.ts";
 import { createAsserter } from "./assertCut.ts";
 
 const RADIUS_METERS = 6_371_000;
@@ -27,6 +28,7 @@ const segmentFactory = new SegmentFactory(
   TOLERANCE_METERS,
   ANGLE_TOLERANCE_DEGREES,
 );
+const cursorFactory = new MonotonicPathCursorFactory(segmentFactory);
 const { assertCut } = createAsserter(segmentFactory);
 
 function createPath(points: Array<[number, number]>): MonotonicPath {
@@ -36,6 +38,7 @@ function createPath(points: Array<[number, number]>): MonotonicPath {
     listFactory,
     areaFactory,
     segmentFactory,
+    cursorFactory,
   );
   for (let index = 2; index < points.length; index++) {
     const added = builder.add(

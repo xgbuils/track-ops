@@ -1,10 +1,11 @@
-import type { Coordinate } from "../coordinate/Coordinate.ts";
-import { MonotonicPath } from "./MonotonicPath.ts";
-import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import { AreaBuilder } from "../area/AreaBuilder.ts";
 import type { AreaFactory } from "../area/AreaFactory.ts";
+import type { Coordinate } from "../coordinate/Coordinate.ts";
+import type { CoordinateStep } from "../coordinate/CoordinateStep.ts";
 import type { ListFactory } from "../list/ListFactory.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
+import { MonotonicPath } from "./MonotonicPath.ts";
+import type { MonotonicPathCursorFactory } from "./MonotonicPathCursorFactory.ts";
 
 export class MonotonicPathBuilder {
   #areaBuilder: AreaBuilder;
@@ -14,6 +15,7 @@ export class MonotonicPathBuilder {
   #areaFactory: AreaFactory;
   #listFactory: ListFactory<Coordinate>;
   #segmentFactory: SegmentFactory;
+  #cursorFactory: MonotonicPathCursorFactory;
 
   constructor(
     coord1: Coordinate,
@@ -21,6 +23,7 @@ export class MonotonicPathBuilder {
     listFactory: ListFactory<Coordinate>,
     areaFactory: AreaFactory,
     segmentFactory: SegmentFactory,
+    cursorFactory: MonotonicPathCursorFactory,
   ) {
     this.#areaBuilder = new AreaBuilder(coord1, areaFactory).add(coord2);
     this.#step = coord1.diff(coord2).toStep();
@@ -29,6 +32,7 @@ export class MonotonicPathBuilder {
     this.#areaFactory = areaFactory;
     this.#listFactory = listFactory;
     this.#segmentFactory = segmentFactory;
+    this.#cursorFactory = cursorFactory;
   }
 
   add(coord: Coordinate): boolean {
@@ -48,6 +52,7 @@ export class MonotonicPathBuilder {
       this.#areaBuilder.build(),
       this.#areaFactory,
       this.#segmentFactory,
+      this.#cursorFactory
     );
   }
 

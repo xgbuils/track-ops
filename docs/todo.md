@@ -44,6 +44,6 @@ Revisar cuando se defina la superficie pública de `src/`.
 - Estado de iteración guardado en campos de la instancia en lugar de dentro
   del generador (rompe la re-iterabilidad).
 
-Ya están aplicados en el código (`OverlappedPathFinder` drena `PathCutsIterable`
-y el estado de iteración vive dentro del generador). Queda solo decidir si
-construir un detector en `analyze-oop` y con qué heurística.
+Ya están aplicados en el código (`MonotonicPath.findOverlappedPaths` drena
+`PathCutsIterable` y el estado de iteración vive dentro del generador). Queda
+solo decidir si construir un detector en `analyze-oop` y con qué heurística.

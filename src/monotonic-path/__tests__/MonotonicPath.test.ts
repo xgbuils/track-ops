@@ -5,8 +5,10 @@ import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { MonotonicPath } from "../MonotonicPath.ts";
+import { MonotonicPathCursorFactory } from "../MonotonicPathCursorFactory.ts";
 
 const segmentFactory = new SegmentFactory(6_371_000, 1, 18);
+const cursorFactory = new MonotonicPathCursorFactory(segmentFactory);
 
 function createPath(
   points: Array<[number, number]>,
@@ -24,6 +26,7 @@ function createPath(
     area,
     areaFactory,
     segmentFactory,
+    cursorFactory,
   );
 }
 
@@ -55,6 +58,7 @@ describe("MonotonicPath public methods", () => {
           area,
           areaFactory,
           segmentFactory,
+          cursorFactory,
         ),
       ).toThrow(RangeError);
     });
@@ -72,6 +76,7 @@ describe("MonotonicPath public methods", () => {
           area,
           areaFactory,
           segmentFactory,
+          cursorFactory,
         ),
       ).toThrow(RangeError);
     });
@@ -143,6 +148,7 @@ describe("MonotonicPath public methods", () => {
           area,
           areaFactory,
           segmentFactory,
+          cursorFactory,
         ),
       ).toThrow(RangeError);
     });

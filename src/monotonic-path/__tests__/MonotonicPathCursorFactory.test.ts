@@ -28,6 +28,7 @@ const segmentFactory = new SegmentFactory(
   ANGLE_TOLERANCE_DEGREES,
 );
 const listFactory = new ListFactory<Coordinate>();
+const cursorFactory = new MonotonicPathCursorFactory(segmentFactory);
 
 function createPath(points: Array<[number, number]>): MonotonicPath {
   const builder = new MonotonicPathBuilder(
@@ -36,6 +37,7 @@ function createPath(points: Array<[number, number]>): MonotonicPath {
     listFactory,
     areaFactory,
     segmentFactory,
+    cursorFactory,
   );
   for (let index = 2; index < points.length; index++) {
     expect(builder.add(coordinateFactory.create(points[index][0], points[index][1])))
@@ -63,12 +65,11 @@ describe("MonotonicPathCursorFactory", () => {
     [2, 0],
     [3, 0],
   ]);
-  const factory = new MonotonicPathCursorFactory(segmentFactory);
 
   it("creates a cursor that starts at a segment cut", () => {
     const cut = BoundaryCut.between(1, 2, coordinateFactory.create(1.5, 0));
 
-    const cursor = factory.create(path, cut);
+    const cursor = cursorFactory.create(path, cut);
 
     expectSegment(
       cursor.toSegment(),
@@ -80,7 +81,7 @@ describe("MonotonicPathCursorFactory", () => {
     const lastIndex = path.length - 1;
     const cut = BoundaryCut.atIndex(lastIndex, path.get(lastIndex));
 
-    const cursor = factory.create(path, cut);
+    const cursor = cursorFactory.create(path, cut);
 
     expectSegment(
       cursor.toSegment(),
@@ -91,7 +92,7 @@ describe("MonotonicPathCursorFactory", () => {
   it("creates a cursor that starts at an inner vertex", () => {
     const cut = BoundaryCut.atIndex(1, path.get(1));
 
-    const cursor = factory.create(path, cut);
+    const cursor = cursorFactory.create(path, cut);
 
     expectSegment(
       cursor.toSegment(),

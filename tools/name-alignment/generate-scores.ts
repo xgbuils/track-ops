@@ -151,13 +151,11 @@ const evaluations: Record<string, FileEvaluation> = {
   "src/monotonic-path/MonotonicPath.ts": {
     class: ok(0.95, ["A monotonic path; exact"]),
     methods: {
-      "findPathCuts": ok(0.9, ["Finds the cuts inside an area"]),
+      "findOverlappedPaths": ok(0.9, ["Finds overlapping cuts between two paths"]),
       "first": ok(0.9, ["First coordinate"]),
       "get": ok(0.9, ["Coordinate by index"]),
-      "getArea": ok(0.85, ["Returns the path area"]),
-      "isEqualStep": ok(0.9, ["Step equality predicate"]),
       "last": ok(0.9, ["Last coordinate"]),
-      "normalize": ok(0.9, ["Normalizes direction"]),
+      "startCutOverlappingPath": ok(0.9, ["Finds the entry cut where another path overlaps"]),
       "toPrimitive": ok(0.9, ["Converts to a plain array"]),
     },
   },
@@ -186,13 +184,6 @@ const evaluations: Record<string, FileEvaluation> = {
   "src/monotonic-path/MonoliticPathSequence.ts": {
     class: ok(0.7, ["Sequence of paths; thin wrapper but name is right"]),
     methods: { "get": ok(0.9, ["Path by index"]) },
-  },
-  "src/monotonic-path/OverlappedPathFinder.ts": {
-    class: ok(0.8, ["Finds overlapping cuts between two paths"]),
-    methods: {
-      "#expandArea": ok(0.85, ["Expands an area by tolerance"]),
-      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
-    },
   },
   "src/monotonic-path/OverlappingPathCutsBuilder.ts": {
     class: ok(0.9, ["Builds overlapping cut pairs"]),

@@ -6,6 +6,7 @@ import { CoordinateFactory } from "../../coordinate/CoordinateFactory.ts";
 import { ListFactory } from "../../list/ListFactory.ts";
 import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { MonotonicPath } from "../MonotonicPath.ts";
+import { MonotonicPathCursorFactory } from "../MonotonicPathCursorFactory.ts";
 import { PathCrossingSearch } from "../PathCrossingSearch.ts";
 
 const RADIUS_METERS = 6_371_000;
@@ -27,6 +28,7 @@ const segmentFactory = new SegmentFactory(
   TOLERANCE_METERS,
   ANGLE_TOLERANCE_DEGREES,
 );
+const cursorFactory = new MonotonicPathCursorFactory(segmentFactory);
 
 function createPath(
   points: Array<[number, number]>,
@@ -41,6 +43,7 @@ function createPath(
     area,
     areaFactory,
     segmentFactory,
+    cursorFactory,
   );
 }
 
