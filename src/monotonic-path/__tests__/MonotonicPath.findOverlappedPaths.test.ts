@@ -575,4 +575,39 @@ describe("MonotonicPath.findOverlappedPaths", () => {
 
     expect(path1.findOverlappedPaths(path2)).toEqual([]);
   });
+
+  describe("start cut", () => {
+    it("returns no cuts when the paths are too far apart to overlap within tolerance", () => {
+      const path = createPath([[0, 0], [0.001, 0]]);
+      const other = createPath([[0.01, 0], [0.011, 0]]);
+
+      expect(path.findOverlappedPaths(other)).toEqual([]);
+    });
+
+    it("starts at the first vertex when the path starts inside the overlapping region", () => {
+      const path = createPath([[0, 0], [0.001, 0], [0.002, 0]]);
+      const other = createPath([[0, 0], [0.001, 0], [0.002, 0]]);
+
+      const [cutsA, cutsB] = getSingleOverlap(path, other);
+
+      assertCut(cutsA.start(), path).toBeExactlyAtIndex(0);
+      assertCut(cutsB.start(), other).toBeExactlyAtIndex(0);
+    });
+
+    it("starts at the entry cut when the path starts outside the overlapping region", () => {
+      const path = createPath([[0, 0], [0.001, 0], [0.002, 0]]);
+      const other = createPath([[0.0005, 0], [0.0015, 0]]);
+
+      const [cutsA] = getSingleOverlap(path, other);
+
+      assertCut(cutsA.start(), path).toBeBetweenIndices(0, 1);
+    });
+
+    it("returns no cuts when the overlapping region does not touch the path", () => {
+      const path = createPath([[0, 0], [3, 3]]);
+      const other = createPath([[2, 0], [3, 1]]);
+
+      expect(path.findOverlappedPaths(other)).toEqual([]);
+    });
+  });
 });

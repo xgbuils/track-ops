@@ -55,7 +55,7 @@ export class MonotonicPath {
     return this.#coords.length;
   }
 
-  startCutOverlappingPath(other: MonotonicPath): BoundaryCut | null {
+  #startCutOverlappingPath(other: MonotonicPath): BoundaryCut | null {
     const candidateArea = this.#area.computeOverlap(
       other.#area.expandTolerance(),
     );
@@ -82,8 +82,8 @@ export class MonotonicPath {
   }
 
   findOverlappedPaths(other: MonotonicPath): OverlappingPathCuts[] {
-    const startCutA = this.startCutOverlappingPath(other);
-    const startCutB = other.startCutOverlappingPath(this);
+    const startCutA = this.#startCutOverlappingPath(other);
+    const startCutB = other.#startCutOverlappingPath(this);
     const iterable = new PathCutsIterable(
       this,
       startCutA,

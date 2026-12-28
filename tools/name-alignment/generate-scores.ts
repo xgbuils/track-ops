@@ -155,7 +155,7 @@ const evaluations: Record<string, FileEvaluation> = {
       "first": ok(0.9, ["First coordinate"]),
       "get": ok(0.9, ["Coordinate by index"]),
       "last": ok(0.9, ["Last coordinate"]),
-      "startCutOverlappingPath": ok(0.9, ["Finds the entry cut where another path overlaps"]),
+      "#startCutOverlappingPath": ok(0.9, ["Finds the entry cut where another path overlaps"]),
       "toPrimitive": ok(0.9, ["Converts to a plain array"]),
     },
   },
