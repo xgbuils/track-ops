@@ -75,6 +75,23 @@ describe("MonotonicPath public methods", () => {
         ),
       ).toThrow(RangeError);
     });
+
+    it("normalizes a negative step by reversing the coordinate order", () => {
+      const path = createPath(
+        [
+          [4, 4],
+          [2, 2],
+          [0, 0],
+        ],
+        coordinateFactory,
+        areaFactory,
+        listFactory,
+      );
+
+      expect(path.length).toBe(3);
+      expect(path.first().isEqual(coordinateFactory.create(0, 0))).toBe(true);
+      expect(path.last().isEqual(coordinateFactory.create(4, 4))).toBe(true);
+    });
   });
 
   describe("first, last and length", () => {
@@ -93,47 +110,6 @@ describe("MonotonicPath public methods", () => {
       expect(path.length).toBe(3);
       expect(path.first().isEqual(coordinateFactory.create(0, 1))).toBe(true);
       expect(path.last().isEqual(coordinateFactory.create(4, 5))).toBe(true);
-    });
-  });
-
-  describe("normalize", () => {
-    it("returns the same path instance when step is not negative", () => {
-      const path = createPath(
-        [
-          [0, 0],
-          [1, 0],
-          [2, 0],
-        ],
-        coordinateFactory,
-        areaFactory,
-        listFactory,
-      );
-
-      expect(path.normalize()).toBe(path);
-    });
-
-    it("reverses coordinates and step when step is negative", () => {
-      const path = createPath(
-        [
-          [4, 4],
-          [2, 2],
-          [0, 0],
-        ],
-        coordinateFactory,
-        areaFactory,
-        listFactory,
-      );
-
-      const normalized = path.normalize();
-
-      expect(normalized).not.toBe(path);
-      expect(normalized.length).toBe(3);
-      expect(normalized.first().isEqual(coordinateFactory.create(0, 0))).toBe(
-        true,
-      );
-      expect(normalized.last().isEqual(coordinateFactory.create(4, 4))).toBe(
-        true,
-      );
     });
   });
 

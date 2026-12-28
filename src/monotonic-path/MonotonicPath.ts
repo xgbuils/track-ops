@@ -25,22 +25,12 @@ export class MonotonicPath {
     if (coords.length < 2) {
       throw new RangeError("A monotonic path must have at least two coordinates.");
     }
-    this.#coords = coords;
+    this.#coords = coords.first().diff(coords.last()).toStep().isNegative()
+      ? new ReversedList(coords)
+      : coords;
     this.#area = area;
     this.#areaFactory = areaFactory;
     this.#segmentFactory = segmentFactory;
-  }
-
-  normalize(): MonotonicPath {
-    if (this.first().diff(this.last()).toStep().isNegative()) {
-      return new MonotonicPath(
-        new ReversedList(this.#coords),
-        this.#area,
-        this.#areaFactory,
-        this.#segmentFactory,
-      );
-    }
-    return this;
   }
 
   first(): Coordinate {
