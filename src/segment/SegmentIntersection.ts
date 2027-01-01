@@ -5,38 +5,6 @@ import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
 import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 import type { Segment, SegmentConfig } from "./Segment.ts";
 
-function projectedOverlapEndpoint(
-  firstEndpoint: Coordinate,
-  secondEndpoint: Coordinate,
-  firstSegment: Segment,
-  secondSegment: Segment,
-): Coordinate | null {
-  if (firstEndpoint.isEqual(secondEndpoint)) {
-    return firstEndpoint.midpointWith(secondEndpoint);
-  }
-
-  const firstContact = projectedContact(
-    firstEndpoint,
-    secondSegment.project(firstEndpoint),
-  );
-  if (firstContact !== null) return firstContact;
-
-  return projectedContact(
-    secondEndpoint,
-    firstSegment.project(secondEndpoint),
-  );
-}
-
-function projectedContact(
-  endpoint: Coordinate,
-  projection: Coordinate | null,
-): Coordinate | null {
-  if (projection !== null && endpoint.isEqual(projection)) {
-    return endpoint.midpointWith(projection);
-  }
-  return null;
-}
-
 export class SegmentIntersection {
   #first: Segment;
   #second: Segment;
@@ -89,23 +57,40 @@ export class SegmentIntersection {
   #overlapIntersection(): [Coordinate, Coordinate] | null {
     const [firstStart, firstEnd] = this.#first.toPair();
     const [secondStart, secondEnd] = this.#second.toPair();
-    const start = projectedOverlapEndpoint(
+    const start = this.#projectedOverlapEndpoint(
       firstStart,
       secondStart,
-      this.#first,
-      this.#second,
     );
-    const end = projectedOverlapEndpoint(
+    const end = this.#projectedOverlapEndpoint(
       firstEnd,
       secondEnd,
-      this.#first,
-      this.#second,
     );
     if (start === null || end === null) {
       return this.#toleranceOverlap() ?? this.#nearEndpointContact();
     }
 
     return [start, end];
+  }
+
+  #projectedOverlapEndpoint(
+    firstEndpoint: Coordinate,
+    secondEndpoint: Coordinate,
+  ): Coordinate | null {
+    if (firstEndpoint.isEqual(secondEndpoint)) {
+      return firstEndpoint.midpointWith(secondEndpoint);
+    }
+
+    const firstProjection = this.#second.project(firstEndpoint);
+    if (firstProjection !== null && firstEndpoint.isEqual(firstProjection)) {
+      return firstEndpoint.midpointWith(firstProjection);
+    }
+
+    const secondProjection = this.#first.project(secondEndpoint);
+    if (secondProjection !== null && secondEndpoint.isEqual(secondProjection)) {
+      return secondEndpoint.midpointWith(secondProjection);
+    }
+
+    return null;
   }
 
   #pointIntersection(): [Coordinate, Coordinate] | null {

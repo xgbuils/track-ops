@@ -1,4 +1,5 @@
 import type { Area } from "../area/Area.ts";
+import { SegmentClipper } from "../area/SegmentClipper.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
 import { BoundaryCut } from "./BoundaryCut.ts";
 import type { MonotonicPath } from "./MonotonicPath.ts";
@@ -10,6 +11,7 @@ export class PathStartCutFinder {
   #area: Area;
   #segmentFactory: SegmentFactory;
   #search: PathCrossingSearch;
+  #clipper: SegmentClipper;
 
   constructor(
     path: MonotonicPath,
@@ -21,6 +23,7 @@ export class PathStartCutFinder {
     this.#area = area;
     this.#segmentFactory = segmentFactory;
     this.#search = search;
+    this.#clipper = new SegmentClipper(area.toPrimitive());
   }
 
   /**
@@ -41,7 +44,7 @@ export class PathStartCutFinder {
   #cutOnSegment(beforeIndex: number, afterIndex: number): BoundaryCut | null {
     const beforeCoord = this.#path.get(beforeIndex);
     const afterCoord = this.#path.get(afterIndex);
-    const clipped = this.#area.clipSegment(beforeCoord, afterCoord);
+    const clipped = this.#clipper.resolve(beforeCoord, afterCoord);
     if (clipped === null) return null;
 
     const clippedSegment = this.#segmentFactory.create(

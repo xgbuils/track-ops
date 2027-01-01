@@ -4,22 +4,11 @@ import { geographicDelta } from "../spheric-geometry/SphericalCoordinates.ts";
 import type { ToleranceCorridorFactory } from "../spheric-geometry/ToleranceCorridorFactory.ts";
 import { SegmentIntersection } from "./SegmentIntersection.ts";
 
-type Point = { longitude: number; latitude: number };
-
 export type SegmentConfig = {
   angleTolerance: number;
   coordinateFactory: CoordinateFactory;
   toleranceCorridorFactory: ToleranceCorridorFactory;
 };
-
-function shouldReverse(start: Point, end: Point): boolean {
-  const delta =
-    geographicDelta(start, end);
-  return (
-    delta.longitude < 0 ||
-    (delta.longitude === 0 && delta.latitude < 0)
-  );
-}
 
 export class Segment {
   #start: Coordinate;
@@ -28,7 +17,10 @@ export class Segment {
 
   constructor(start: Coordinate, end: Coordinate, config: SegmentConfig) {
     this.#config = config;
-    if (shouldReverse(start.toPrimitive(), end.toPrimitive())) {
+    const delta = geographicDelta(start.toPrimitive(), end.toPrimitive());
+    const shouldReverse = delta.longitude < 0
+      || (delta.longitude === 0 && delta.latitude < 0);
+    if (shouldReverse) {
       this.#start = end;
       this.#end = start;
     } else {

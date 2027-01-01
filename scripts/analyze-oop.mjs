@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -45,6 +46,7 @@ const SEVERITY_WEIGHTS = {
   shared_iteration_state: 3,
   redundant_guard: 1,
   redundant_method_name: 1,
+  duplicated_logic: 2,
 };
 const PROBLEM_PRIORITY = {
   tramp_collaborator: 0,
@@ -57,6 +59,7 @@ const PROBLEM_PRIORITY = {
   loop_stepping: 2,
   redundant_guard: 3,
   redundant_method_name: 3,
+  duplicated_logic: 2,
 };
 const GLOBAL_OBJECTS = new Set([
   "Array",
@@ -85,6 +88,34 @@ function isConstructionTarget(className, typeName) {
 
 function toProjectPath(fileName) {
   return relative(projectRoot, fileName).replaceAll("\\", "/");
+}
+
+function duplicationFilePath(name) {
+  const normalized = name.replaceAll("\\", "/");
+  if (normalized.startsWith("src/")) return normalized;
+  if (resolve(normalized) === normalized) return toProjectPath(normalized);
+  return `src/${normalized}`;
+}
+
+async function loadDuplicationByFile() {
+  const reportPath = resolve(projectRoot, "report", "jscpd-report.json");
+  let report;
+  try {
+    report = JSON.parse(await readFile(reportPath, "utf8"));
+  } catch {
+    return new Map();
+  }
+
+  const byFile = new Map();
+  for (const duplicate of report.duplicates ?? []) {
+    const tokens = Number(duplicate.tokens) || 0;
+    for (const file of [duplicate.firstFile, duplicate.secondFile]) {
+      if (file === undefined || file.name === undefined) continue;
+      const filePath = duplicationFilePath(file.name);
+      byFile.set(filePath, (byFile.get(filePath) ?? 0) + tokens);
+    }
+  }
+  return byFile;
 }
 
 function memberName(name) {
@@ -1383,6 +1414,22 @@ export function detectStructuralProblems(
     methodAnalysisByKey,
   );
   if (components.length >= 2) {
+    const singletonGuidance = components
+      .filter((component) => component.length === 1)
+      .map(([method]) => {
+        const accessedFields = classInfo.fields
+          .filter((field) => field.accessedBy?.includes(method))
+          .map((field) => field.name);
+        if (accessedFields.length === 0) {
+          return `inline ${method} into its callers or turn it into a local helper`;
+        }
+        if (accessedFields.length === 1) {
+          return `remove ${method} and let its callers use ${accessedFields[0]} directly instead of keeping a delegating method`;
+        }
+        return null;
+      })
+      .filter((hint) => hint !== null);
+
     problems.push({
       type: "fragmented_cohesion",
       severity: 2,
@@ -1397,6 +1444,7 @@ export function detectStructuralProblems(
         ),
       ],
       guidance: [
+        ...singletonGuidance,
         "extract the smaller disconnected group(s) into a dedicated collaborator",
         "keep together only the methods that operate on the same fields",
       ],
@@ -1418,6 +1466,7 @@ export function rankClasses(
   dependenciesByFile,
   interfaceMembersByFile,
   classMembersByKey,
+  duplicationByFile = new Map(),
 ) {
   const graph = buildFileDependencyGraph(dependenciesByFile);
   const cyclic = cyclicFiles(graph);
@@ -1447,7 +1496,26 @@ export function rankClasses(
       graph,
       cyclic,
     );
-    const allProblems = [...problems, ...structuralProblems].sort(
+    const allProblems = [...problems, ...structuralProblems];
+    const duplicatedTokens = duplicationByFile.get(classInfo.filePath) ?? 0;
+    if (duplicatedTokens > 0) {
+      allProblems.push({
+        type: "duplicated_logic",
+        severity: SEVERITY_WEIGHTS.duplicated_logic,
+        title: "Duplicated logic",
+        method: "",
+        methods: [],
+        line: null,
+        evidence: [
+          `${duplicatedTokens} duplicated tokens in ${classInfo.filePath}`,
+        ],
+        guidance: [
+          "review the duplicated ranges reported by jscpd",
+          "extract the shared logic into a dedicated collaborator",
+        ],
+      });
+    }
+    allProblems.sort(
       (first, second) =>
         second.severity - first.severity
         || (PROBLEM_PRIORITY[first.type] ?? 3)
@@ -1494,6 +1562,7 @@ export function rankClasses(
         technicalCollaborators: allProblems.filter(
           (problem) => problem.type === "technical_collaborator",
         ).length,
+        duplicatedTokens,
       },
     };
   });
@@ -2330,6 +2399,7 @@ async function renderWorstPrompt() {
     interfaceMembersByFile,
     classMembersByKey,
   } = buildTypeScriptData();
+  const duplicationByFile = await loadDuplicationByFile();
   const ranking = rankClasses(
     classInfos,
     callSitesByKey,
@@ -2342,6 +2412,7 @@ async function renderWorstPrompt() {
     dependenciesByFile,
     interfaceMembersByFile,
     classMembersByKey,
+    duplicationByFile,
   );
   const top = ranking[0];
   const { classInfo, excludedFields, problems, raw, subScores, overall } = top;
@@ -2596,6 +2667,7 @@ async function renderReport() {
     interfaceMembersByFile,
     classMembersByKey,
   } = buildTypeScriptData();
+  const duplicationByFile = await loadDuplicationByFile();
   const ranking = rankClasses(
     classInfos,
     callSitesByKey,
@@ -2608,6 +2680,7 @@ async function renderReport() {
     dependenciesByFile,
     interfaceMembersByFile,
     classMembersByKey,
+    duplicationByFile,
   );
   const flaggedClasses = ranking.filter((entry) =>
     showAll || entry.overall >= threshold,
@@ -2626,6 +2699,11 @@ async function renderReport() {
     );
     process.stdout.write(`  Overall = ${overall.toFixed(3)}\n`);
     process.stdout.write(`  LCOM96b = ${raw.cohesion.toFixed(3)}\n`);
+    if (raw.duplicatedTokens > 0) {
+      process.stdout.write(
+        `  Duplicated tokens = ${raw.duplicatedTokens}\n`,
+      );
+    }
     if (raw.technicalCollaborators > 0) {
       process.stdout.write(
         `  Technical collaborators: ${raw.technicalCollaborators}\n`,

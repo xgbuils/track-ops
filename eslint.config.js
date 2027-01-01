@@ -9,6 +9,7 @@ import {
 } from "./eslint-rules/factory-rules.js";
 import { noAccessorIndirection } from "./eslint-rules/accessor-indirection.js";
 import { allowedMethodAccess } from "./eslint-rules/method-access.js";
+import { noModuleFunctionCalls } from "./eslint-rules/no-module-function-calls.js";
 import {
   builderContract,
   createBuildNotVoid,
@@ -54,6 +55,12 @@ const namingContractPlugin = {
     "single-method-contract": singleMethodContract,
     "create-build-not-void": createBuildNotVoid,
     "get-no-construction": getNoConstruction,
+  },
+};
+
+const moduleFunctionPlugin = {
+  rules: {
+    "no-module-function-calls": noModuleFunctionCalls,
   },
 };
 
@@ -132,6 +139,15 @@ export default tseslint.config(
             "Avoid 'private' constructor parameter properties; declare a '#' field and assign it in the constructor.",
         },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    plugins: {
+      "module-function": moduleFunctionPlugin,
+    },
+    rules: {
+      "module-function/no-module-function-calls": "error",
     },
   },
   {

@@ -154,6 +154,52 @@ describe("analyze-oop cohesion", () => {
     ).toBe(true);
   });
 
+  it("recommends using a single-field collaborator directly instead of a delegating method", () => {
+    const filePath = "src/area/Area.ts";
+    const className = "Area";
+    const methodsByKey = new Map();
+    const methodAnalysisByKey = new Map();
+
+    for (const method of ["clipSegment", "includes"]) {
+      const key = `${filePath}:${className}:${method}`;
+      methodsByKey.set(key, { isStatic: false, line: 1 });
+      methodAnalysisByKey.set(
+        key,
+        analysis({
+          ownFields: [method === "clipSegment" ? "#clipper" : "#north"],
+        }),
+      );
+    }
+
+    const classInfo = {
+      name: className,
+      filePath,
+      methods: [{ name: "clipSegment" }, { name: "includes" }],
+      fields: [
+        { name: "#clipper", accessedBy: ["clipSegment"] },
+        { name: "#north", accessedBy: ["includes"] },
+      ],
+    };
+
+    const problems = detectStructuralProblems(
+      classInfo,
+      methodsByKey,
+      methodAnalysisByKey,
+      { outgoing: new Map(), incoming: new Map() },
+      new Set(),
+    );
+    const fragmented = problems.find(
+      (problem) => problem.type === "fragmented_cohesion",
+    );
+
+    expect(fragmented).toBeDefined();
+    expect(
+      fragmented.guidance.some((hint) =>
+        hint.includes("let its callers use #clipper directly")
+      ),
+    ).toBe(true);
+  });
+
   it("keeps flagging heavy orchestrators while ignoring thin facades", () => {
     const fixture = buildFixture({
       name: "HeavyOrchestrator",
