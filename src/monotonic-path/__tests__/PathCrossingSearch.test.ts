@@ -37,10 +37,8 @@ function createPath(
     coordinateFactory.create(lon, lat),
   );
   const coords = listFactory.create(coordinates);
-  const area = areaFactory.create(coords.first(), coords.last());
   return new MonotonicPath(
     coords,
-    area,
     areaFactory,
     segmentFactory,
     cursorFactory,

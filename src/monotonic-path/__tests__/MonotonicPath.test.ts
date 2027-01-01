@@ -20,10 +20,8 @@ function createPath(
     coordinateFactory.create(lon, lat),
   );
   const coords = listFactory.create(coordinates);
-  const area = areaFactory.create(coords.first(), coords.last());
   return new MonotonicPath(
     coords,
-    area,
     areaFactory,
     segmentFactory,
     cursorFactory,
@@ -47,15 +45,10 @@ describe("MonotonicPath public methods", () => {
   describe("constructor", () => {
     it("throws when given fewer than two coordinates", () => {
       const emptyCoords = listFactory.create([]);
-      const area = areaFactory.create(
-        coordinateFactory.create(0, 0),
-        coordinateFactory.create(5, 5),
-      );
 
       expect(
         () => new MonotonicPath(
           emptyCoords,
-          area,
           areaFactory,
           segmentFactory,
           cursorFactory,
@@ -65,15 +58,10 @@ describe("MonotonicPath public methods", () => {
 
     it("throws when given only one coordinate", () => {
       const singleCoord = listFactory.create([coordinateFactory.create(0, 0)]);
-      const area = areaFactory.create(
-        coordinateFactory.create(0, 0),
-        coordinateFactory.create(0, 0),
-      );
 
       expect(
         () => new MonotonicPath(
           singleCoord,
-          area,
           areaFactory,
           segmentFactory,
           cursorFactory,
@@ -138,14 +126,9 @@ describe("MonotonicPath public methods", () => {
 
     it("throws when constructing a path with fewer than two coordinates", () => {
       const emptyCoords = listFactory.create([]);
-      const area = areaFactory.create(
-        coordinateFactory.create(0, 0),
-        coordinateFactory.create(1, 1),
-      );
       expect(
         () => new MonotonicPath(
           emptyCoords,
-          area,
           areaFactory,
           segmentFactory,
           cursorFactory,

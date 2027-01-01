@@ -1,28 +1,20 @@
-import type { Area } from "../area/Area.ts";
 import type { AreaFactory } from "../area/AreaFactory.ts";
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { List } from "../list/List.ts";
 import { ReversedList } from "../list/ReversedList.ts";
 import type { SegmentFactory } from "../segment/SegmentFactory.ts";
-import { BoundaryCut } from "./BoundaryCut.ts";
+import { MonotonicPathOverlapFinder } from "./MonotonicPathOverlapFinder.ts";
 import type { MonotonicPathCursorFactory } from "./MonotonicPathCursorFactory.ts";
-import { OverlappingPathCutsBuilder, type OverlappingPathCuts } from "./OverlappingPathCutsBuilder.ts";
-import { PathCrossingSearch } from "./PathCrossingSearch.ts";
-import { PathCutsIterable } from "./PathCutsIterable.ts";
-import { PathStartCutFinder } from "./PathStartCutFinder.ts";
+import type { OverlappingPathCuts } from "./OverlappingPathCutsBuilder.ts";
 
 export { BoundaryCut } from "./BoundaryCut.ts";
 
 export class MonotonicPath {
   #coords: List<Coordinate>;
-  #area: Area;
-  #areaFactory: AreaFactory;
-  #segmentFactory: SegmentFactory;
-  #cursorFactory: MonotonicPathCursorFactory;
+  #overlapFinder: MonotonicPathOverlapFinder;
 
   constructor(
     coords: List<Coordinate>,
-    area: Area,
     areaFactory: AreaFactory,
     segmentFactory: SegmentFactory,
     cursorFactory: MonotonicPathCursorFactory,
@@ -33,10 +25,11 @@ export class MonotonicPath {
     this.#coords = coords.first().diff(coords.last()).toStep().isNegative()
       ? new ReversedList(coords)
       : coords;
-    this.#area = area;
-    this.#areaFactory = areaFactory;
-    this.#segmentFactory = segmentFactory;
-    this.#cursorFactory = cursorFactory;
+    this.#overlapFinder = new MonotonicPathOverlapFinder(
+      areaFactory,
+      segmentFactory,
+      cursorFactory,
+    );
   }
 
   first(): Coordinate {
@@ -55,22 +48,6 @@ export class MonotonicPath {
     return this.#coords.length;
   }
 
-  #startCutOverlappingPath(other: MonotonicPath): BoundaryCut | null {
-    const candidateArea = this.#area.computeOverlap(
-      other.#area.expandTolerance(),
-    );
-    if (candidateArea === null) {
-      return null;
-    }
-    return new PathStartCutFinder(
-      this,
-      candidateArea,
-      new PathCrossingSearch(this, candidateArea, this.#areaFactory),
-      this.#segmentFactory,
-    ).resolve()
-      ?? BoundaryCut.atIndex(0, this.first());
-  }
-
   toPrimitive() {
     const result = [];
 
@@ -82,21 +59,6 @@ export class MonotonicPath {
   }
 
   findOverlappedPaths(other: MonotonicPath): OverlappingPathCuts[] {
-    const startCutA = this.#startCutOverlappingPath(other);
-    const startCutB = other.#startCutOverlappingPath(this);
-    const iterable = new PathCutsIterable(
-      this,
-      startCutA,
-      other,
-      startCutB,
-      this.#cursorFactory,
-    );
-    const overlappingPathCutsBuilder = new OverlappingPathCutsBuilder();
-
-    for (const [cutsA, cutsB] of iterable) {
-      overlappingPathCutsBuilder.add(cutsA, cutsB);
-    }
-
-    return overlappingPathCutsBuilder.build();
+    return this.#overlapFinder.resolve(this, other);
   }
 }
