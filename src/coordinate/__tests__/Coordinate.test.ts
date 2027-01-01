@@ -47,7 +47,10 @@ describe("Coordinate", () => {
     const b = new Coordinate(4, 25, EARTH_RADIUS, 1);
     const diff = a.diff(b);
 
-    expect(diff.isFirstQuadrant()).toBe(false); // lon diff is +6, lat diff is -5
+    expect(diff.toPrimitive()).toEqual({
+      longitudeDiff: -6,
+      latitudeDiff: 5,
+    });
   });
 
   it("moves toward a target coordinate by a parameter", () => {

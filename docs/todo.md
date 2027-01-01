@@ -25,8 +25,7 @@ Revisar cuando se defina la superficie pública de `src/`.
 - `MonotonicPathSequence` no se usa en ningún sitio (fichero con typo:
   `MonoliticPathSequence.ts`).
 - Métodos solo ejercitados por tests: `CoordinateStep.isParallel`,
-  `CoordinateStep.isFirstQuadrantStep`, `CoordinateStep.toReversed`,
-  `CoordinateDiff.isFirstQuadrant`, `Area.isVertex`.
+  `CoordinateStep.toReversed`, `Area.isVertex`.
 
 **Borrador de implementación.**
 

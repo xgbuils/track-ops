@@ -8,7 +8,7 @@ import { SegmentFactory } from "../../segment/SegmentFactory.ts";
 import { MonotonicPathBuilderFactory } from "../MonotonicPathBuilderFactory.ts";
 import type { Path } from "../Path.ts";
 import { PathBuilder } from "../PathBuilder.ts";
-import { decompose } from "../PathDecomposition.ts";
+import { PathDecomposer } from "../PathDecomposer.ts";
 
 const RADIUS_METERS = 6_371_000;
 const TOLERANCE_METERS = 1;
@@ -84,7 +84,7 @@ describe("PathDecomposition", () => {
     const trackPath = buildPath([[0, 0], [2, 0]]);
     const existing = buildPath([[1, 0], [3, 0]]);
 
-    const decomposition = decompose(
+    const decomposition = new PathDecomposer().resolve(
       { references: [{ path: trackPath, direction: "forward" }] },
       [existing],
     );
@@ -115,7 +115,7 @@ describe("PathDecomposition", () => {
     const trackPath = buildPath([[0, 0], [2, 0]]);
     const existing = buildPath([[0, 0], [2, 0]]);
 
-    const decomposition = decompose(
+    const decomposition = new PathDecomposer().resolve(
       { references: [{ path: trackPath, direction: "forward" }] },
       [existing],
     );
@@ -132,7 +132,7 @@ describe("PathDecomposition", () => {
     const trackPath = buildPath([[0, 0], [2, 0]]);
     const existing = buildPath([[0, 0], [2, 0]]);
 
-    const decomposition = decompose(
+    const decomposition = new PathDecomposer().resolve(
       { references: [{ path: trackPath, direction: "reverse" }] },
       [existing],
     );
@@ -146,7 +146,7 @@ describe("PathDecomposition", () => {
     const trackPath = buildPath([[0, 0], [1, 0]]);
     const existing = buildPath([[2, 0], [3, 0]]);
 
-    const decomposition = decompose(
+    const decomposition = new PathDecomposer().resolve(
       { references: [{ path: trackPath, direction: "forward" }] },
       [existing],
     );

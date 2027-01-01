@@ -1,6 +1,6 @@
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import type { CoordinateFactory } from "../coordinate/CoordinateFactory.ts";
-import { geographicDelta } from "../spheric-geometry/SphericalCoordinates.ts";
+import { SphericalCoordinates } from "../spheric-geometry/SphericalCoordinates.ts";
 import type { ToleranceCorridorFactory } from "../spheric-geometry/ToleranceCorridorFactory.ts";
 import { SegmentIntersection } from "./SegmentIntersection.ts";
 
@@ -17,7 +17,10 @@ export class Segment {
 
   constructor(start: Coordinate, end: Coordinate, config: SegmentConfig) {
     this.#config = config;
-    const delta = geographicDelta(start.toPrimitive(), end.toPrimitive());
+    const delta = SphericalCoordinates.geographicDelta(
+      start.toPrimitive(),
+      end.toPrimitive(),
+    );
     const shouldReverse = delta.longitude < 0
       || (delta.longitude === 0 && delta.latitude < 0);
     if (shouldReverse) {

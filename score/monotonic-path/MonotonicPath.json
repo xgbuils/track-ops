@@ -14,16 +14,6 @@
   },
   "methods": [
     {
-      "name": "normalize",
-      "score": 0.9,
-      "verdict": "ok",
-      "reasons": [
-        "Normalizes direction"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "first",
       "score": 0.9,
       "verdict": "ok",
@@ -54,41 +44,21 @@
       "suggestedNameReasons": []
     },
     {
-      "name": "findPathCuts",
-      "score": 0.9,
-      "verdict": "ok",
-      "reasons": [
-        "Finds the cuts inside an area"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
-      "name": "isEqualStep",
-      "score": 0.9,
-      "verdict": "ok",
-      "reasons": [
-        "Step equality predicate"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
-      "name": "getArea",
-      "score": 0.85,
-      "verdict": "ok",
-      "reasons": [
-        "Returns the path area"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "toPrimitive",
       "score": 0.9,
       "verdict": "ok",
       "reasons": [
         "Converts to a plain array"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "findOverlappedPaths",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds overlapping cuts between two paths"
       ],
       "suggestedName": null,
       "suggestedNameReasons": []

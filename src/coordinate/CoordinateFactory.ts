@@ -1,5 +1,5 @@
 import { Coordinate } from "./Coordinate.ts";
-import { fromUnitVector } from "../spheric-geometry/SphericalCoordinates.ts";
+import { SphericalCoordinates } from "../spheric-geometry/SphericalCoordinates.ts";
 import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 
 export class CoordinateFactory {
@@ -21,7 +21,7 @@ export class CoordinateFactory {
   }
 
   createFromUnitVector(vector: UnitVector3): Coordinate {
-    const position = fromUnitVector(vector);
+    const position = SphericalCoordinates.fromUnitVector(vector);
     return this.create(position.longitude, position.latitude);
   }
 }

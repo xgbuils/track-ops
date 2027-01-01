@@ -1,0 +1,77 @@
+{
+  "source": "src/path/Path.ts",
+  "class": {
+    "name": "Path",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A path made of monotonic subpaths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "get",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Subpath by index"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "findOverlappingSubpaths",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds subpaths overlapping another path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "firstCut",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "First cut of the path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "lastCut",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Last cut of the path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "cutPosition",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Position of a cut along its subpath"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "slice",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Slices the path between two cuts"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

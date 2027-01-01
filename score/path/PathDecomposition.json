@@ -1,0 +1,107 @@
+{
+  "source": "src/path/PathDecomposition.ts",
+  "class": {
+    "name": "PathDecomposition",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Decomposition of a track path into pieces"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "[Symbol.iterator]",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Iterates all pieces"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "newTrack",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Builds the new track references"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "deletedPaths",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Yields paths removed by the decomposition"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "insertedPaths",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Yields paths inserted by the decomposition"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "replacements",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Yields existing path replacements"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#referenceFor",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Builds the reference for a piece"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#directionFor",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Determines the traversal direction"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#isInsertedPiece",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for an inserted piece"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#isDeletedPath",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for a deleted path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

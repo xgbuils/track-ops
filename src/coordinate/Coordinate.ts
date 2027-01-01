@@ -1,6 +1,6 @@
 import type { Segment } from "../segment/Segment.ts";
 import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
-import { fromUnitVector, toUnitVector } from "../spheric-geometry/SphericalCoordinates.ts";
+import { SphericalCoordinates } from "../spheric-geometry/SphericalCoordinates.ts";
 import { CoordinateDiff } from "./CoordinateDiff.ts";
 
 export class Coordinate {
@@ -22,8 +22,8 @@ export class Coordinate {
   }
 
   distance(coord: Coordinate): number {
-    return this.#radius * toUnitVector(this.toPrimitive()).angularDistance(
-      toUnitVector(coord.toPrimitive()),
+    return this.#radius * SphericalCoordinates.toUnitVector(this.toPrimitive()).angularDistance(
+      SphericalCoordinates.toUnitVector(coord.toPrimitive()),
     );
   }
 
@@ -34,17 +34,17 @@ export class Coordinate {
     ).midpoint();
     if (midpoint === null) return this;
 
-    const position = fromUnitVector(midpoint);
+    const position = SphericalCoordinates.fromUnitVector(midpoint);
     return this.#coordinateAt(position.longitude, position.latitude);
   }
 
   projectToSegment(segment: Segment): Coordinate | null {
     const [start, end] = segment.toPrimitive();
-    const startVector = toUnitVector(start);
-    const endVector = toUnitVector(end);
+    const startVector = SphericalCoordinates.toUnitVector(start);
+    const endVector = SphericalCoordinates.toUnitVector(end);
     const angularTolerance = this.#tolerance / this.#radius;
     const projection = new GreatCircleArc(startVector, endVector).project(
-      toUnitVector(this.toPrimitive()),
+      SphericalCoordinates.toUnitVector(this.toPrimitive()),
       angularTolerance,
     );
     if (projection === null) return null;
@@ -54,7 +54,7 @@ export class Coordinate {
     if (projection === endVector) {
       return this.#coordinateAt(end.longitude, end.latitude);
     }
-    const position = fromUnitVector(projection);
+    const position = SphericalCoordinates.fromUnitVector(projection);
     return this.#coordinateAt(position.longitude, position.latitude);
   }
 

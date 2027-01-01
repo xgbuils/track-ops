@@ -23,11 +23,11 @@ const evaluations: Record<string, FileEvaluation> = {
   "src/area/Area.ts": {
     class: ok(0.95, ["Represents an axis-aligned area; the name is exact"]),
     methods: {
-      "#clamp": ok(0.9, ["Clamps a value into a range"]),
+      "#areaAt": ok(0.9, ["Builds an area at the given bounds"]),
       "#isInner": ok(0.9, ["Predicate for being strictly inside"]),
-      "clipSegment": ok(0.9, ["Clips a segment against the area"]),
       "computeOverlap": ok(0.9, ["Computes the overlap area; verb matches the new construction"]),
       "contains": ok(0.9, ["Checks whether another area fits inside"]),
+      "expandTolerance": ok(0.85, ["Returns the area expanded by tolerance"]),
       "includes": ok(0.8, ["Checks point membership; 'includes' is a bit generic"]),
       "isBorder": ok(0.9, ["Predicate for being on the border"]),
       "isOverlapping": ok(0.8, ["Correct, though 'overlaps' would be shorter"]),
@@ -52,10 +52,6 @@ const evaluations: Record<string, FileEvaluation> = {
       "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
     },
   },
-  "src/area/ToleranceAreaFactory.ts": {
-    class: ok(0.85, ["Area factory that applies tolerance; name is specific"]),
-    methods: { "create": ok(0.9, ["Creates a tolerance-expanded area"]) },
-  },
   "src/coordinate/Coordinate.ts": {
     class: ok(0.95, ["A geographic coordinate; exact"]),
     methods: {
@@ -76,7 +72,6 @@ const evaluations: Record<string, FileEvaluation> = {
   "src/coordinate/CoordinateDiff.ts": {
     class: ok(0.9, ["Difference between coordinates"]),
     methods: {
-      "isFirstQuadrant": ok(0.9, ["Predicate for first quadrant"]),
       "toPrimitive": ok(0.9, ["Converts to a plain object"]),
       "toSign": ok(0.8, ["Converts to a sign step; terse but clear"]),
       "toStep": ok(0.9, ["Converts to a step"]),
@@ -94,7 +89,6 @@ const evaluations: Record<string, FileEvaluation> = {
     methods: {
       "#isMotionless": ok(0.9, ["Predicate for a zero step"]),
       "isEqual": ok(0.9, ["Equality predicate"]),
-      "isFirstQuadrantStep": ok(0.85, ["Predicate for first quadrant direction"]),
       "isNegative": ok(0.9, ["Predicate for negative direction"]),
       "isParallel": ok(0.9, ["Parallel predicate"]),
       "toReversed": ok(0.9, ["Reversed direction"]),
@@ -155,7 +149,6 @@ const evaluations: Record<string, FileEvaluation> = {
       "first": ok(0.9, ["First coordinate"]),
       "get": ok(0.9, ["Coordinate by index"]),
       "last": ok(0.9, ["Last coordinate"]),
-      "#startCutOverlappingPath": ok(0.9, ["Finds the entry cut where another path overlaps"]),
       "toPrimitive": ok(0.9, ["Converts to a plain array"]),
     },
   },
@@ -181,6 +174,14 @@ const evaluations: Record<string, FileEvaluation> = {
     class: ok(0.9, ["Creates cursors from a path and a cut"]),
     methods: { "create": ok(0.9, ["Creates a cursor"]) },
   },
+  "src/monotonic-path/MonotonicPathOverlapFinder.ts": {
+    class: ok(0.9, ["Finds overlapping cuts between two monotonic paths"]),
+    methods: {
+      "#areaOf": ok(0.9, ["Builds the bounding area of a path"]),
+      "#startCutOverlappingPath": ok(0.9, ["Finds the entry cut where another path overlaps"]),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
+    },
+  },
   "src/monotonic-path/MonoliticPathSequence.ts": {
     class: ok(0.7, ["Sequence of paths; thin wrapper but name is right"]),
     methods: { "get": ok(0.9, ["Path by index"]) },
@@ -201,12 +202,10 @@ const evaluations: Record<string, FileEvaluation> = {
       "findCutCandidate": ok(0.9, ["Finds an inside vertex or crossing segment"]),
     },
   },
-  "src/monotonic-path/PathCutFinder.ts": {
-    class: ok(0.75, ["Entry point that returns cuts; Finder is acceptable"]),
+  "src/monotonic-path/PathCutsIterable.ts": {
+    class: ok(0.9, ["Iterable over overlapping cuts between two paths"]),
     methods: {
-      "#cutsFromInsideIndex": ok(0.85, ["Cuts starting from an inside index"]),
-      "#cutsOnSegment": ok(0.9, ["Cuts on a specific segment"]),
-      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
+      "[Symbol.iterator]": ok(0.9, ["Iterates matching cut pairs in traversal order"]),
     },
   },
   "src/monotonic-path/PathSection.ts": {
@@ -218,9 +217,101 @@ const evaluations: Record<string, FileEvaluation> = {
       "start": ok(0.9, ["Start cut"]),
     },
   },
-  "src/monotonic-path/PathSegmentIterator.ts": {
-    class: ok(0.9, ["Iterator over path segments"]),
-    methods: { "next": ok(0.9, ["Iterator protocol method"]) },
+  "src/monotonic-path/PathStartCutFinder.ts": {
+    class: ok(0.9, ["Finds the cut where a path enters an area"]),
+    methods: {
+      "#cutFromInsideIndex": ok(0.9, ["Builds the entry cut from an inside vertex"]),
+      "#cutOnSegment": ok(0.9, ["Builds the entry cut on a crossing segment"]),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
+    },
+  },
+  "src/path/MonotonicPathBuilderFactory.ts": {
+    class: ok(0.9, ["Creates monotonic path builders"]),
+    methods: { "create": ok(0.9, ["Creates a monotonic path builder"]) },
+  },
+  "src/path/MonotonicPathSequenceBuilder.ts": {
+    class: ok(0.9, ["Builds a sequence of monotonic subpaths"]),
+    methods: {
+      "add": ok(0.85, ["Adds a coordinate, starting a new subpath when needed"]),
+      "build": ok(0.9, ["Produces the finished subpaths"]),
+    },
+  },
+  "src/path/Path.ts": {
+    class: ok(0.9, ["A path made of monotonic subpaths"]),
+    methods: {
+      "cutPosition": ok(0.9, ["Position of a cut along its subpath"]),
+      "findOverlappingSubpaths": ok(0.9, ["Finds subpaths overlapping another path"]),
+      "firstCut": ok(0.9, ["First cut of the path"]),
+      "get": ok(0.9, ["Subpath by index"]),
+      "lastCut": ok(0.9, ["Last cut of the path"]),
+      "slice": ok(0.9, ["Slices the path between two cuts"]),
+    },
+  },
+  "src/path/PathBuilder.ts": {
+    class: ok(0.9, ["Builds a path incrementally"]),
+    methods: {
+      "add": ok(0.85, ["Adds a coordinate to the path"]),
+      "build": ok(0.9, ["Produces the finished path"]),
+    },
+  },
+  "src/path/PathCut.ts": {
+    class: ok(0.9, ["A cut at a subpath boundary"]),
+    methods: {
+      "boundaryCut": ok(0.9, ["Boundary cut of the subpath"]),
+      "coord": ok(0.9, ["Coordinate of the cut"]),
+      "isEqual": ok(0.9, ["Equality predicate"]),
+      "subpathIndex": ok(0.9, ["Subpath index of the cut"]),
+    },
+  },
+  "src/path/PathDecomposer.ts": {
+    class: ok(0.85, ["Decomposes a track path into pieces"]),
+    methods: {
+      "#buildPieces": ok(0.9, ["Builds pieces between consecutive cuts"]),
+      "#findPiece": ok(0.9, ["Finds a piece by its start and end cuts"]),
+      "#linkPieces": ok(0.9, ["Links overlapping track and candidate pieces"]),
+      "#sortCuts": ok(0.9, ["Sorts and deduplicates cuts along a path"]),
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
+    },
+  },
+  "src/path/PathDecomposition.ts": {
+    class: ok(0.9, ["Decomposition of a track path into pieces"]),
+    methods: {
+      "[Symbol.iterator]": ok(0.9, ["Iterates all pieces"]),
+      "#directionFor": ok(0.9, ["Determines the traversal direction"]),
+      "#isDeletedPath": ok(0.9, ["Predicate for a deleted path"]),
+      "#isInsertedPiece": ok(0.9, ["Predicate for an inserted piece"]),
+      "#referenceFor": ok(0.9, ["Builds the reference for a piece"]),
+      "deletedPaths": ok(0.9, ["Yields paths removed by the decomposition"]),
+      "insertedPaths": ok(0.9, ["Yields paths inserted by the decomposition"]),
+      "newTrack": ok(0.85, ["Builds the new track references"]),
+      "replacements": ok(0.9, ["Yields existing path replacements"]),
+    },
+  },
+  "src/path/PathOverlapFinder.ts": {
+    class: ok(0.9, ["Finds overlapping subpaths between two paths"]),
+    methods: {
+      "resolve": ok(0.9, ["Single-method class; resolve is the correct generic name"]),
+    },
+  },
+  "src/path/PathPiece.ts": {
+    class: ok(0.9, ["A piece of a path between two cuts"]),
+    methods: {
+      "end": ok(0.9, ["End cut"]),
+      "isShared": ok(0.9, ["Predicate for sharing"]),
+      "linkWith": ok(0.85, ["Links this piece with another"]),
+      "materialize": ok(0.9, ["Materializes the piece as a path"]),
+      "path": ok(0.9, ["Source path of the piece"]),
+      "sharedWith": ok(0.9, ["Piece this one is shared with"]),
+      "start": ok(0.9, ["Start cut"]),
+    },
+  },
+  "src/path/PathSlicer.ts": {
+    class: ok(0.9, ["Slices a path between two cuts"]),
+    methods: {
+      "#appendFullSubpath": ok(0.9, ["Appends a full subpath"]),
+      "#appendSubpathRange": ok(0.9, ["Appends coordinates within a subpath range"]),
+      "slice": ok(0.9, ["Slices the path between two cuts"]),
+    },
   },
   "src/segment/Segment.ts": {
     class: ok(0.95, ["A segment; exact"]),
@@ -246,6 +337,7 @@ const evaluations: Record<string, FileEvaluation> = {
       "#nearEndpointContact": ok(0.85, ["Contact near endpoints"]),
       "#overlapIntersection": ok(0.9, ["Overlapping intersection"]),
       "#pointIntersection": ok(0.9, ["Point intersection"]),
+      "#projectedOverlapEndpoint": ok(0.9, ["Projects an overlap endpoint onto the opposite segment"]),
       "#toleranceOverlap": ok(0.85, ["Overlap within tolerance"]),
       "resolve": ok(0.85, [
         "Single-method class; resolve is a good generic verb for producing the intersection",
@@ -292,6 +384,15 @@ const evaluations: Record<string, FileEvaluation> = {
       "intersectionWith": ok(0.9, ["Intersection with another plane"]),
       "isDegenerate": ok(0.9, ["Degenerate predicate"]),
       "unitNormal": ok(0.9, ["Unit normal vector"]),
+    },
+  },
+  "src/spheric-geometry/SphericalCoordinates.ts": {
+    class: ok(0.9, ["Static utilities for spherical coordinate conversions"]),
+    methods: {
+      "destination": ok(0.8, ["Computes a destination position; noun reads like a query"]),
+      "fromUnitVector": ok(0.9, ["Converts a unit vector to a geographic position"]),
+      "geographicDelta": ok(0.85, ["Geographic difference between two positions"]),
+      "toUnitVector": ok(0.9, ["Converts a geographic position to a unit vector"]),
     },
   },
   "src/spheric-geometry/ToleranceCorridor.ts": {

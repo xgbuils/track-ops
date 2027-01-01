@@ -1,4 +1,3 @@
-import { isFirstQuadrant } from "./isFirstQuadrant.ts";
 import type { StepValue } from "./StepValue.ts";
 
 const reverseMap: Record<StepValue, StepValue> = {
@@ -28,10 +27,6 @@ export class CoordinateStep {
     return (
       this.#latitude * step.#longitude - this.#longitude * step.#latitude === 0
     );
-  }
-
-  isFirstQuadrantStep() {
-    return isFirstQuadrant(this.#longitude, this.#latitude);
   }
 
   #isMotionless(): boolean {

@@ -1,0 +1,57 @@
+{
+  "source": "src/path/PathCut.ts",
+  "class": {
+    "name": "PathCut",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A cut at a subpath boundary"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "subpathIndex",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Subpath index of the cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "boundaryCut",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Boundary cut of the subpath"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "coord",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Coordinate of the cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isEqual",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Equality predicate"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

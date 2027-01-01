@@ -1,5 +1,4 @@
 import { CoordinateStep } from "./CoordinateStep.ts";
-import { isFirstQuadrant } from "./isFirstQuadrant.ts";
 import type { StepValue } from "./StepValue.ts";
 
 export class CoordinateDiff {
@@ -9,10 +8,6 @@ export class CoordinateDiff {
   constructor(longitudeDiff: number, latitudeDiff: number) {
     this.#longitudeDiff = longitudeDiff;
     this.#latitudeDiff = latitudeDiff;
-  }
-
-  isFirstQuadrant() {
-    return isFirstQuadrant(this.#longitudeDiff, this.#latitudeDiff);
   }
 
   toStep() {

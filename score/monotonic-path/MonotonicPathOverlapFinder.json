@@ -1,0 +1,47 @@
+{
+  "source": "src/monotonic-path/MonotonicPathOverlapFinder.ts",
+  "class": {
+    "name": "MonotonicPathOverlapFinder",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Finds overlapping cuts between two monotonic paths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "resolve",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Single-method class; resolve is the correct generic name"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#startCutOverlappingPath",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds the entry cut where another path overlaps"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#areaOf",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Builds the bounding area of a path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

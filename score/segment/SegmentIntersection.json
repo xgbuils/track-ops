@@ -44,6 +44,16 @@
       "suggestedNameReasons": []
     },
     {
+      "name": "#projectedOverlapEndpoint",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Projects an overlap endpoint onto the opposite segment"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
       "name": "#pointIntersection",
       "score": 0.9,
       "verdict": "ok",

@@ -1,0 +1,27 @@
+{
+  "source": "src/path/MonotonicPathBuilderFactory.ts",
+  "class": {
+    "name": "MonotonicPathBuilderFactory",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Creates monotonic path builders"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "create",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Creates a monotonic path builder"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

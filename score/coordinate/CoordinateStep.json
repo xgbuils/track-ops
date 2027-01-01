@@ -34,16 +34,6 @@
       "suggestedNameReasons": []
     },
     {
-      "name": "isFirstQuadrantStep",
-      "score": 0.85,
-      "verdict": "ok",
-      "reasons": [
-        "Predicate for first quadrant direction"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "#isMotionless",
       "score": 0.9,
       "verdict": "ok",

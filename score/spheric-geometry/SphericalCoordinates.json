@@ -1,0 +1,57 @@
+{
+  "source": "src/spheric-geometry/SphericalCoordinates.ts",
+  "class": {
+    "name": "SphericalCoordinates",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Static utilities for spherical coordinate conversions"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "geographicDelta",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Geographic difference between two positions"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "toUnitVector",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts a geographic position to a unit vector"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "fromUnitVector",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Converts a unit vector to a geographic position"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "destination",
+      "score": 0.8,
+      "verdict": "ok",
+      "reasons": [
+        "Computes a destination position; noun reads like a query"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

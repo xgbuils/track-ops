@@ -1,0 +1,27 @@
+{
+  "source": "src/monotonic-path/PathCutsIterable.ts",
+  "class": {
+    "name": "PathCutsIterable",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Iterable over overlapping cuts between two paths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "[Symbol.iterator]",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Iterates matching cut pairs in traversal order"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { ArcSpan } from "../ArcSpan.ts";
 import { GreatCircleArc } from "../GreatCircleArc.ts";
-import { toUnitVector } from "../SphericalCoordinates.ts";
+import { SphericalCoordinates } from "../SphericalCoordinates.ts";
 import { ToleranceCorridor } from "../ToleranceCorridor.ts";
 
 describe("ToleranceCorridor", () => {
   it("returns null when the rays cannot reach the separation", () => {
-    const crossing = toUnitVector({ longitude: 0, latitude: 0 });
+    const crossing = SphericalCoordinates.toUnitVector({ longitude: 0, latitude: 0 });
     const first = new GreatCircleArc(
       crossing,
-      toUnitVector({ longitude: 90, latitude: 0 }),
+      SphericalCoordinates.toUnitVector({ longitude: 90, latitude: 0 }),
     );
     const sameRay = new GreatCircleArc(
       crossing,
-      toUnitVector({ longitude: 45, latitude: 0 }),
+      SphericalCoordinates.toUnitVector({ longitude: 45, latitude: 0 }),
     );
 
     expect(
@@ -25,14 +25,14 @@ describe("ToleranceCorridor", () => {
   });
 
   it("clips two spans to the tolerance corridor", () => {
-    const crossing = toUnitVector({ longitude: 0, latitude: 0 });
+    const crossing = SphericalCoordinates.toUnitVector({ longitude: 0, latitude: 0 });
     const equator = new GreatCircleArc(
       crossing,
-      toUnitVector({ longitude: 90, latitude: 0 }),
+      SphericalCoordinates.toUnitVector({ longitude: 90, latitude: 0 }),
     );
     const meridian = new GreatCircleArc(
       crossing,
-      toUnitVector({ longitude: 0, latitude: 90 }),
+      SphericalCoordinates.toUnitVector({ longitude: 0, latitude: 90 }),
     );
     const corridor = new ToleranceCorridor(equator, meridian, 0.001);
 

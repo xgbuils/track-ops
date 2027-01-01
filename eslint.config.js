@@ -10,6 +10,7 @@ import {
 import { noAccessorIndirection } from "./eslint-rules/accessor-indirection.js";
 import { allowedMethodAccess } from "./eslint-rules/method-access.js";
 import { noModuleFunctionCalls } from "./eslint-rules/no-module-function-calls.js";
+import { noFunctionExports } from "./eslint-rules/no-function-exports.js";
 import {
   builderContract,
   createBuildNotVoid,
@@ -61,6 +62,12 @@ const namingContractPlugin = {
 const moduleFunctionPlugin = {
   rules: {
     "no-module-function-calls": noModuleFunctionCalls,
+  },
+};
+
+const moduleShapePlugin = {
+  rules: {
+    "no-function-exports": noFunctionExports,
   },
 };
 
@@ -145,9 +152,11 @@ export default tseslint.config(
     files: ["src/**/*.ts"],
     plugins: {
       "module-function": moduleFunctionPlugin,
+      "module-shape": moduleShapePlugin,
     },
     rules: {
       "module-function/no-module-function-calls": "error",
+      "module-shape/no-function-exports": "error",
     },
   },
   {

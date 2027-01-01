@@ -14,16 +14,6 @@
   },
   "methods": [
     {
-      "name": "angularTolerance",
-      "score": 0.75,
-      "verdict": "ok",
-      "reasons": [
-        "Reads like a field but is a method; acceptable"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "distance",
       "score": 0.9,
       "verdict": "ok",

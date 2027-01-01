@@ -24,21 +24,21 @@
       "suggestedNameReasons": []
     },
     {
-      "name": "#clamp",
-      "score": 0.9,
-      "verdict": "ok",
-      "reasons": [
-        "Clamps a value into a range"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "isBorder",
       "score": 0.9,
       "verdict": "ok",
       "reasons": [
         "Predicate for being on the border"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "expandTolerance",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Returns the area expanded by tolerance"
       ],
       "suggestedName": null,
       "suggestedNameReasons": []
@@ -104,11 +104,11 @@
       "suggestedNameReasons": []
     },
     {
-      "name": "clipSegment",
+      "name": "#areaAt",
       "score": 0.9,
       "verdict": "ok",
       "reasons": [
-        "Clips a segment against the area"
+        "Builds an area at the given bounds"
       ],
       "suggestedName": null,
       "suggestedNameReasons": []

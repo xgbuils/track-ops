@@ -1,0 +1,27 @@
+{
+  "source": "src/path/PathOverlapFinder.ts",
+  "class": {
+    "name": "PathOverlapFinder",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Finds overlapping subpaths between two paths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "resolve",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Single-method class; resolve is the correct generic name"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

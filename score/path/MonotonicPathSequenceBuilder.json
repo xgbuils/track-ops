@@ -1,0 +1,37 @@
+{
+  "source": "src/path/MonotonicPathSequenceBuilder.ts",
+  "class": {
+    "name": "MonotonicPathSequenceBuilder",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Builds a sequence of monotonic subpaths"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "add",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Adds a coordinate, starting a new subpath when needed"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "build",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Produces the finished subpaths"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

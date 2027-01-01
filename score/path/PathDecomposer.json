@@ -1,0 +1,67 @@
+{
+  "source": "src/path/PathDecomposer.ts",
+  "class": {
+    "name": "PathDecomposer",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.85,
+    "verdict": "ok",
+    "reasons": [
+      "Decomposes a track path into pieces"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "resolve",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Single-method class; resolve is the correct generic name"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#sortCuts",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Sorts and deduplicates cuts along a path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#buildPieces",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Builds pieces between consecutive cuts"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#linkPieces",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Links overlapping track and candidate pieces"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#findPiece",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Finds a piece by its start and end cuts"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

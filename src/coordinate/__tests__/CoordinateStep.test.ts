@@ -25,12 +25,6 @@ describe("CoordinateStep", () => {
     expect(motionless.isParallel(motionless)).toBe(false);
   });
 
-  it("checks whether the step is in the first quadrant", () => {
-    expect(new CoordinateStep(1, 1).isFirstQuadrantStep()).toBe(true);
-    expect(new CoordinateStep(0, 1).isFirstQuadrantStep()).toBe(true);
-    expect(new CoordinateStep(-1, 1).isFirstQuadrantStep()).toBe(false);
-  });
-
   it("reverses step direction via toReversed", () => {
     const step = new CoordinateStep(1, -1);
     const reversed = step.toReversed();

@@ -1,0 +1,47 @@
+{
+  "source": "src/path/PathSlicer.ts",
+  "class": {
+    "name": "PathSlicer",
+    "kind": "class",
+    "singlePublicMethod": true,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "Slices a path between two cuts"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "slice",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Slices the path between two cuts"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#appendSubpathRange",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Appends coordinates within a subpath range"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "#appendFullSubpath",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Appends a full subpath"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}

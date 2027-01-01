@@ -14,16 +14,6 @@
   },
   "methods": [
     {
-      "name": "isFirstQuadrant",
-      "score": 0.9,
-      "verdict": "ok",
-      "reasons": [
-        "Predicate for first quadrant"
-      ],
-      "suggestedName": null,
-      "suggestedNameReasons": []
-    },
-    {
       "name": "toStep",
       "score": 0.9,
       "verdict": "ok",

@@ -1,0 +1,87 @@
+{
+  "source": "src/path/PathPiece.ts",
+  "class": {
+    "name": "PathPiece",
+    "kind": "class",
+    "singlePublicMethod": false,
+    "score": 0.9,
+    "verdict": "ok",
+    "reasons": [
+      "A piece of a path between two cuts"
+    ],
+    "suggestedName": null,
+    "suggestedNameReasons": []
+  },
+  "methods": [
+    {
+      "name": "path",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Source path of the piece"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "start",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Start cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "end",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "End cut"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "sharedWith",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Piece this one is shared with"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "isShared",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Predicate for sharing"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "materialize",
+      "score": 0.9,
+      "verdict": "ok",
+      "reasons": [
+        "Materializes the piece as a path"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    },
+    {
+      "name": "linkWith",
+      "score": 0.85,
+      "verdict": "ok",
+      "reasons": [
+        "Links this piece with another"
+      ],
+      "suggestedName": null,
+      "suggestedNameReasons": []
+    }
+  ]
+}
