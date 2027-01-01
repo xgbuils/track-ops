@@ -1,9 +1,9 @@
 import type { Coordinate } from "../coordinate/Coordinate.ts";
 import { Angle } from "../spheric-geometry/Angle.ts";
-import { ArcSpan } from "../spheric-geometry/ArcSpan.ts";
 import { GreatCircleArc } from "../spheric-geometry/GreatCircleArc.ts";
 import type { UnitVector3 } from "../spheric-geometry/UnitVector3.ts";
 import type { Segment, SegmentConfig } from "./Segment.ts";
+import { SegmentSharedArc } from "./SegmentSharedArc.ts";
 
 export class SegmentIntersection {
   #first: Segment;
@@ -46,51 +46,18 @@ export class SegmentIntersection {
   #arcIntersection(): [Coordinate, Coordinate] | null {
     if (
       Angle.toDegrees(this.#firstArc.angleTo(this.#secondArc))
-      > this.#allowedAngle()
+      > this.#config.angleTolerance
     ) {
       return this.#pointIntersection();
     }
 
-    return this.#overlapIntersection();
-  }
-
-  #overlapIntersection(): [Coordinate, Coordinate] | null {
-    const [firstStart, firstEnd] = this.#first.toPair();
-    const [secondStart, secondEnd] = this.#second.toPair();
-    const start = this.#projectedOverlapEndpoint(
-      firstStart,
-      secondStart,
-    );
-    const end = this.#projectedOverlapEndpoint(
-      firstEnd,
-      secondEnd,
-    );
-    if (start === null || end === null) {
-      return this.#toleranceOverlap() ?? this.#nearEndpointContact();
-    }
-
-    return [start, end];
-  }
-
-  #projectedOverlapEndpoint(
-    firstEndpoint: Coordinate,
-    secondEndpoint: Coordinate,
-  ): Coordinate | null {
-    if (firstEndpoint.isEqual(secondEndpoint)) {
-      return firstEndpoint.midpointWith(secondEndpoint);
-    }
-
-    const firstProjection = this.#second.project(firstEndpoint);
-    if (firstProjection !== null && firstEndpoint.isEqual(firstProjection)) {
-      return firstEndpoint.midpointWith(firstProjection);
-    }
-
-    const secondProjection = this.#first.project(secondEndpoint);
-    if (secondProjection !== null && secondEndpoint.isEqual(secondProjection)) {
-      return secondEndpoint.midpointWith(secondProjection);
-    }
-
-    return null;
+    return new SegmentSharedArc(
+      this.#first,
+      this.#second,
+      this.#firstArc,
+      this.#secondArc,
+      this.#config,
+    ).resolve();
   }
 
   #pointIntersection(): [Coordinate, Coordinate] | null {
@@ -102,59 +69,6 @@ export class SegmentIntersection {
 
     const coordinate = this.#coordinateForCrossing(crossing);
     return [coordinate, coordinate];
-  }
-
-  #toleranceOverlap(): [Coordinate, Coordinate] | null {
-    const corridor = this.#config.toleranceCorridorFactory.create(
-      this.#firstArc,
-      this.#secondArc,
-    );
-
-    for (const crossing of this.#firstArc.planeIntersections(this.#secondArc)) {
-      const firstSpan = ArcSpan.fromArc(this.#firstArc, crossing);
-      const secondSpan = ArcSpan.fromArc(this.#secondArc, crossing);
-      if (firstSpan === null || secondSpan === null) continue;
-
-      const overlap = corridor.resolve(firstSpan, secondSpan);
-      if (overlap === null) continue;
-
-      const coordinateFactory = this.#config.coordinateFactory;
-      const start = coordinateFactory
-        .createFromUnitVector(overlap.first.startPoint())
-        .midpointWith(
-          coordinateFactory.createFromUnitVector(
-            overlap.second.startPoint(),
-          ),
-        );
-      const end = coordinateFactory
-        .createFromUnitVector(overlap.first.endPoint())
-        .midpointWith(
-          coordinateFactory.createFromUnitVector(
-            overlap.second.endPoint(),
-          ),
-        );
-
-      return [start, end];
-    }
-
-    return null;
-  }
-
-  #nearEndpointContact(): [Coordinate, Coordinate] | null {
-    const [firstStart, firstEnd] = this.#first.toPair();
-    const [secondStart, secondEnd] = this.#second.toPair();
-    const endpoints = [
-      [firstStart, secondStart],
-      [firstStart, secondEnd],
-      [firstEnd, secondStart],
-      [firstEnd, secondEnd],
-    ] as const;
-    for (const [first, second] of endpoints) {
-      if (!first.isEqual(second)) continue;
-      const contact = first.midpointWith(second);
-      return [contact, contact];
-    }
-    return null;
   }
 
   #degenerateContact(): [Coordinate, Coordinate] | null {
@@ -188,9 +102,5 @@ export class SegmentIntersection {
     if (matchingEndpoint !== undefined) return matchingEndpoint[1];
 
     return this.#config.coordinateFactory.createFromUnitVector(crossing);
-  }
-
-  #allowedAngle(): number {
-    return this.#config.angleTolerance;
   }
 }
