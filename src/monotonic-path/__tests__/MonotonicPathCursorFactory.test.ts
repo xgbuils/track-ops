@@ -67,7 +67,7 @@ describe("MonotonicPathCursorFactory", () => {
   ]);
 
   it("creates a cursor that starts at a segment cut", () => {
-    const cut = BoundaryCut.between(1, 2, coordinateFactory.create(1.5, 0));
+    const cut = BoundaryCut.between(1, 2, coordinateFactory.create(1.5, 0), 0.5);
 
     const cursor = cursorFactory.create(path, cut);
 

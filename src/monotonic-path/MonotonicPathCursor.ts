@@ -70,7 +70,8 @@ export class MonotonicPathCursor {
       return BoundaryCut.atIndex(extremeIndex, extremeCoord);
     }
 
-    return BoundaryCut.between(this.#beforeIndex, this.#afterIndex, coord);
+    const t = beforeDistance / (beforeDistance + afterDistance);
+    return BoundaryCut.between(this.#beforeIndex, this.#afterIndex, coord, t);
   }
 
   toSegment(): Segment {

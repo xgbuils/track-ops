@@ -64,7 +64,7 @@ export class PathDecomposer {
 
     const trackPieces = this.#buildPieces(
       trackPath,
-      this.#sortCuts(trackPath, trackCuts),
+      this.#sortCuts(trackCuts),
     );
     const replacements: Array<{ existing: Path; pieces: PathPiece[] }> = [];
     const candidatePieces: PathPiece[] = [];
@@ -72,7 +72,7 @@ export class PathDecomposer {
     for (const [candidate, entry] of candidateEntries) {
       const pieces = this.#buildPieces(
         candidate,
-        this.#sortCuts(candidate, entry.cuts),
+        this.#sortCuts(entry.cuts),
       );
       entry.pieces = pieces;
       candidatePieces.push(...pieces);
@@ -112,7 +112,7 @@ export class PathDecomposer {
     };
   }
 
-  #sortCuts(path: Path, cuts: PathCut[]): PathCut[] {
+  #sortCuts(cuts: PathCut[]): PathCut[] {
     const unique: PathCut[] = [];
     for (const cut of cuts) {
       if (!unique.some((existing) => existing.isEqual(cut))) {
@@ -120,10 +120,7 @@ export class PathDecomposer {
       }
     }
 
-    return unique.sort((first, second) =>
-      first.subpathIndex() - second.subpathIndex()
-      || path.cutPosition(first) - path.cutPosition(second)
-    );
+    return unique.sort((first, second) => first.compareTo(second));
   }
 
   #buildPieces(path: Path, sortedCuts: PathCut[]): PathPiece[] {

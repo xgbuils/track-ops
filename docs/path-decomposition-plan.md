@@ -124,9 +124,7 @@ class PathDecomposition implements Iterable<PathPiece> {
 
 ## Restricciones
 
-- No modificar `MonotonicPath` ni sus colaboradores sin permiso.
 - El código nuevo vive en `src/path/`.
-- `PathCut` referencia `BoundaryCut` sin modificarlo.
 
 ## Decisiones cerradas
 

@@ -22,8 +22,13 @@ export class PathCut {
     return this.#boundaryCut.coord();
   }
 
+  compareTo(other: PathCut): number {
+    return this.#subpathIndex - other.#subpathIndex
+      || this.#boundaryCut.compareTo(other.#boundaryCut);
+  }
+
   isEqual(other: PathCut): boolean {
     return this.#subpathIndex === other.#subpathIndex
-      && this.coord().isEqual(other.coord());
+      && this.#boundaryCut.isEqual(other.#boundaryCut);
   }
 }

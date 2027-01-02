@@ -73,11 +73,6 @@ export class Path {
     );
   }
 
-  cutPosition(cut: PathCut): number {
-    const subpath = this.#subpaths[cut.subpathIndex()];
-    return subpath.first().distance(cut.coord());
-  }
-
   slice(start: PathCut, end: PathCut): Path {
     const subpaths = new PathSlicer(this.#subpaths, this.#factory)
       .slice(start, end);
