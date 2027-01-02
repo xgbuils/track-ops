@@ -1,8 +1,13 @@
 import type { Path } from "./Path.ts";
 import { PathCut } from "./PathCut.ts";
+import { MappedIterable } from "../iterable/MappedIterable.ts";
+import { InsertedPathsIterable } from "./InsertedPathsIterable.ts";
+import { NewTrackIterable } from "./NewTrackIterable.ts";
+import { PieceSharing } from "./PieceSharing.ts";
 import { PathOverlapFinder } from "./PathOverlapFinder.ts";
 import { PathPiece } from "./PathPiece.ts";
-import { PathDecomposition, type Track } from "./PathDecomposition.ts";
+import { PathPiecesIterable } from "./PathPiecesIterable.ts";
+import type { PathDecomposition, Track } from "./PathDecomposition.ts";
 
 type Link = {
   candidate: Path;
@@ -77,14 +82,34 @@ export class PathDecomposer {
       }
     }
 
-    this.#linkPieces(trackPieces, candidateEntries, links);
+    const sharing = new PieceSharing();
+    this.#linkPieces(trackPieces, candidateEntries, links, sharing);
 
-    return new PathDecomposition(
-      [...trackPieces, ...candidatePieces],
-      trackPieces,
-      direction,
-      replacements,
-    );
+    const allPieces = [...trackPieces, ...candidatePieces];
+
+    return {
+      pieces: new PathPiecesIterable(allPieces),
+      newTrack: new NewTrackIterable(
+        trackPieces,
+        direction,
+        replacements,
+        sharing,
+      ),
+      deletedPaths: new MappedIterable(replacements, ({ existing }) => existing),
+      insertedPaths: new InsertedPathsIterable(
+        allPieces,
+        trackPieces,
+        replacements,
+        sharing,
+      ),
+      replacements: new MappedIterable(
+        replacements,
+        ({ existing, pieces }) => ({
+          existing,
+          pieces: pieces.map((piece) => piece.materialize()),
+        }),
+      ),
+    };
   }
 
   #sortCuts(path: Path, cuts: PathCut[]): PathCut[] {
@@ -127,6 +152,7 @@ export class PathDecomposer {
     trackPieces: PathPiece[],
     candidateEntries: Map<Path, CandidateEntry>,
     links: Link[],
+    sharing: PieceSharing,
   ): void {
     for (const link of links) {
       const trackPiece = this.#findPiece(trackPieces, link.tStart, link.tEnd);
@@ -138,8 +164,7 @@ export class PathDecomposer {
       );
 
       if (trackPiece !== null && candidatePiece !== null) {
-        trackPiece.linkWith(candidatePiece);
-        candidatePiece.linkWith(trackPiece);
+        sharing.link(trackPiece, candidatePiece);
       }
     }
   }

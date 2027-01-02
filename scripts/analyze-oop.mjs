@@ -225,7 +225,7 @@ function importIsTypeOnly(node) {
   return false;
 }
 
-function analyzeMethodBody(method, sourceFile, checker) {
+function analyzeMethodBody(method, sourceFile, checker, privateFields = new Set()) {
   const analysis = {
     branches: 0,
     privateCallees: new Set(),
@@ -360,7 +360,7 @@ function analyzeMethodBody(method, sourceFile, checker) {
       if (
         node.expression.kind === ts.SyntaxKind.ThisKeyword
         && ts.isPrivateIdentifier(node.name)
-        && !isCallee
+        && (!isCallee || privateFields.has(node.name.text))
       ) {
         analysis.ownFields.add(node.name.text);
         if (!isAssignmentTarget(node)) {
@@ -419,12 +419,14 @@ function analyzeMethodBody(method, sourceFile, checker) {
     ) {
       if (ts.isPrivateIdentifier(node.expression.name)) {
         const callee = node.expression.name.text;
-        analysis.privateCallees.add(callee);
-        if (node.arguments.length >= 2) {
-          const argumentsText = node.arguments
-            .map((argument) => argument.getText(sourceFile))
-            .join("|");
-          analysis.argumentTuples.push({ callee, argumentsText });
+        if (!privateFields.has(callee)) {
+          analysis.privateCallees.add(callee);
+          if (node.arguments.length >= 2) {
+            const argumentsText = node.arguments
+              .map((argument) => argument.getText(sourceFile))
+              .join("|");
+            analysis.argumentTuples.push({ callee, argumentsText });
+          }
         }
       } else if (
         node.expression.expression.kind === ts.SyntaxKind.ThisKeyword
@@ -585,6 +587,18 @@ export function buildTypeScriptData() {
         }
         classMembersByKey.set(classKey, members);
 
+        const privateFields = new Set();
+        for (const member of node.members) {
+          if (
+            !ts.isPropertyDeclaration(member)
+            || member.name === undefined
+            || !ts.isPrivateIdentifier(member.name)
+          ) {
+            continue;
+          }
+          privateFields.add(member.name.text);
+        }
+
         for (const member of node.members) {
           if (!ts.isMethodDeclaration(member) || member.name === undefined) {
             continue;
@@ -612,7 +626,7 @@ export function buildTypeScriptData() {
           methodsByKey.set(key, method);
           methodAnalysisByKey.set(
             key,
-            analyzeMethodBody(member, sourceFile, checker),
+            analyzeMethodBody(member, sourceFile, checker, privateFields),
           );
           if (symbol !== undefined) {
             const declaration = symbol.valueDeclaration

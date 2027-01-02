@@ -89,26 +89,26 @@ describe("PathDecomposition", () => {
       [existing],
     );
 
-    expect([...decomposition.deletedPaths()]).toEqual([existing]);
-    const inserted = [...decomposition.insertedPaths()];
+    expect([...decomposition.deletedPaths]).toEqual([existing]);
+    const inserted = [...decomposition.insertedPaths];
     expect(inserted).toHaveLength(3);
     expectPathClose(inserted[0], [[0, 0], [1, 0]]);
     expectPathClose(inserted[1], [[1, 0], [2, 0]]);
     expectPathClose(inserted[2], [[2, 0], [3, 0]]);
 
-    const [replacement] = [...decomposition.replacements()];
+    const [replacement] = [...decomposition.replacements];
     expect(replacement.existing).toBe(existing);
     expect(replacement.pieces).toHaveLength(2);
     expectPathClose(replacement.pieces[0], [[1, 0], [2, 0]]);
     expectPathClose(replacement.pieces[1], [[2, 0], [3, 0]]);
 
-    const newTrack = [...decomposition.newTrack()];
+    const newTrack = [...decomposition.newTrack];
     expect(newTrack).toHaveLength(2);
     expectPathClose(newTrack[0].path, [[0, 0], [1, 0]]);
     expect(newTrack[0].direction).toBe("forward");
     expectPathClose(newTrack[1].path, [[1, 0], [2, 0]]);
     expect(newTrack[1].direction).toBe("forward");
-    expect([...decomposition]).toHaveLength(4);
+    expect([...decomposition.pieces]).toHaveLength(4);
   });
 
   it("references an existing path directly when it is fully overlapped", () => {
@@ -120,10 +120,10 @@ describe("PathDecomposition", () => {
       [existing],
     );
 
-    expect([...decomposition.deletedPaths()]).toEqual([]);
-    expect([...decomposition.insertedPaths()]).toEqual([]);
+    expect([...decomposition.deletedPaths]).toEqual([]);
+    expect([...decomposition.insertedPaths]).toEqual([]);
 
-    const [reference] = [...decomposition.newTrack()];
+    const [reference] = [...decomposition.newTrack];
     expect(reference.path).toBe(existing);
     expect(reference.direction).toBe("forward");
   });
@@ -137,7 +137,7 @@ describe("PathDecomposition", () => {
       [existing],
     );
 
-    const [reference] = [...decomposition.newTrack()];
+    const [reference] = [...decomposition.newTrack];
     expect(reference.path).toBe(existing);
     expect(reference.direction).toBe("reverse");
   });
@@ -151,12 +151,12 @@ describe("PathDecomposition", () => {
       [existing],
     );
 
-    expect([...decomposition.deletedPaths()]).toEqual([]);
-    const inserted = [...decomposition.insertedPaths()];
+    expect([...decomposition.deletedPaths]).toEqual([]);
+    const inserted = [...decomposition.insertedPaths];
     expect(inserted).toHaveLength(1);
     expectPathClose(inserted[0], [[0, 0], [1, 0]]);
 
-    const [reference] = [...decomposition.newTrack()];
+    const [reference] = [...decomposition.newTrack];
     expectPathClose(reference.path, [[0, 0], [1, 0]]);
     expect(reference.direction).toBe("forward");
   });
