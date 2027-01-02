@@ -6,36 +6,15 @@ export type BoundaryCutLocation =
 
 export class BoundaryCut {
   #coord: Coordinate;
-  #atIndex: number | null;
-  #beforeIndex: number | null;
-  #afterIndex: number | null;
-  #t: number | null;
+  #position: number;
 
-  private constructor(
-    coord: Coordinate,
-    atIndex: number | null,
-    beforeIndex: number | null,
-    afterIndex: number | null,
-    t: number | null,
-  ) {
+  private constructor(coord: Coordinate, position: number) {
     this.#coord = coord;
-    this.#atIndex = atIndex;
-    this.#beforeIndex = beforeIndex;
-    this.#afterIndex = afterIndex;
-    this.#t = t;
+    this.#position = position;
   }
 
-  static atIndex(index: number, coord: Coordinate): BoundaryCut {
-    return new BoundaryCut(coord, index, null, null, null);
-  }
-
-  static between(
-    beforeIndex: number,
-    afterIndex: number,
-    coord: Coordinate,
-    t: number,
-  ): BoundaryCut {
-    return new BoundaryCut(coord, null, beforeIndex, afterIndex, t);
+  static at(coord: Coordinate, position: number): BoundaryCut {
+    return new BoundaryCut(coord, position);
   }
 
   coord(): Coordinate {
@@ -43,36 +22,21 @@ export class BoundaryCut {
   }
 
   location(): BoundaryCutLocation {
-    if (this.#atIndex !== null) {
-      return { kind: "vertex", index: this.#atIndex };
+    if (Number.isInteger(this.#position)) {
+      return { kind: "vertex", index: this.#position };
     }
-    if (this.#beforeIndex !== null && this.#afterIndex !== null) {
-      return {
-        kind: "segment",
-        beforeIndex: this.#beforeIndex,
-        afterIndex: this.#afterIndex,
-      };
-    }
-
-    throw new RangeError("A path cut must identify a path index or segment.");
+    return {
+      kind: "segment",
+      beforeIndex: Math.floor(this.#position),
+      afterIndex: Math.floor(this.#position) + 1,
+    };
   }
 
   compareTo(other: BoundaryCut): number {
-    return this.#orderKey() - other.#orderKey();
+    return this.#position - other.#position;
   }
 
   isEqual(other: BoundaryCut): boolean {
     return this.#coord.isEqual(other.#coord);
-  }
-
-  #orderKey(): number {
-    if (this.#atIndex !== null) {
-      return this.#atIndex;
-    }
-    if (this.#beforeIndex !== null && this.#t !== null) {
-      return this.#beforeIndex + this.#t;
-    }
-
-    throw new RangeError("A path cut must identify a path index or segment.");
   }
 }

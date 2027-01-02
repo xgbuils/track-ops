@@ -67,11 +67,11 @@ export class MonotonicPathCursor {
     }
 
     if (extremeCoord.isEqual(coord)) {
-      return BoundaryCut.atIndex(extremeIndex, extremeCoord);
+      return BoundaryCut.at(extremeCoord, extremeIndex);
     }
 
     const t = beforeDistance / (beforeDistance + afterDistance);
-    return BoundaryCut.between(this.#beforeIndex, this.#afterIndex, coord, t);
+    return BoundaryCut.at(coord, this.#beforeIndex + t);
   }
 
   toSegment(): Segment {

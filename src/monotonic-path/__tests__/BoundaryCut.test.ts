@@ -11,28 +11,28 @@ describe("BoundaryCut", () => {
 
   it("orders vertex cuts by their index", () => {
     expect(
-      BoundaryCut.atIndex(1, one).compareTo(BoundaryCut.atIndex(2, two)),
+      BoundaryCut.at(one, 1).compareTo(BoundaryCut.at(two, 2)),
     ).toBeLessThan(0);
   });
 
   it("orders a vertex before a segment that starts at it", () => {
     expect(
-      BoundaryCut.atIndex(1, one)
-        .compareTo(BoundaryCut.between(1, 2, oneAndHalf, 0.5)),
+      BoundaryCut.at(one, 1)
+        .compareTo(BoundaryCut.at(oneAndHalf, 1.5)),
     ).toBeLessThan(0);
   });
 
-  it("orders two cuts on the same segment by t", () => {
+  it("orders two cuts on the same segment by position", () => {
     expect(
-      BoundaryCut.between(1, 2, oneAndHalf, 0.2)
-        .compareTo(BoundaryCut.between(1, 2, oneAndHalf, 0.8)),
+      BoundaryCut.at(oneAndHalf, 1.2)
+        .compareTo(BoundaryCut.at(oneAndHalf, 1.8)),
     ).toBeLessThan(0);
   });
 
   it("considers equal coordinates equal regardless of location", () => {
     expect(
-      BoundaryCut.atIndex(1, oneAndHalf)
-        .isEqual(BoundaryCut.between(1, 2, oneAndHalf, 0.5)),
+      BoundaryCut.at(oneAndHalf, 1)
+        .isEqual(BoundaryCut.at(oneAndHalf, 1.5)),
     ).toBe(true);
   });
 });

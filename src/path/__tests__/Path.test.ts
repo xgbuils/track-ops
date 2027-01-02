@@ -96,7 +96,7 @@ describe("Path", () => {
     const path = buildPath([[0, 0], [1, 0], [2, 0]]);
     const cut = new PathCut(
       0,
-      BoundaryCut.atIndex(1, path.get(0).get(1)),
+      BoundaryCut.at(path.get(0).get(1), 1),
     );
 
     const sliced = path.slice(path.firstCut(), cut);

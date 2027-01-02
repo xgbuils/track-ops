@@ -67,7 +67,7 @@ describe("MonotonicPathCursorFactory", () => {
   ]);
 
   it("creates a cursor that starts at a segment cut", () => {
-    const cut = BoundaryCut.between(1, 2, coordinateFactory.create(1.5, 0), 0.5);
+    const cut = BoundaryCut.at(coordinateFactory.create(1.5, 0), 1.5);
 
     const cursor = cursorFactory.create(path, cut);
 
@@ -79,7 +79,7 @@ describe("MonotonicPathCursorFactory", () => {
 
   it("creates a cursor that ends at the last vertex", () => {
     const lastIndex = path.length - 1;
-    const cut = BoundaryCut.atIndex(lastIndex, path.get(lastIndex));
+    const cut = BoundaryCut.at(path.get(lastIndex), lastIndex);
 
     const cursor = cursorFactory.create(path, cut);
 
@@ -90,7 +90,7 @@ describe("MonotonicPathCursorFactory", () => {
   });
 
   it("creates a cursor that starts at an inner vertex", () => {
-    const cut = BoundaryCut.atIndex(1, path.get(1));
+    const cut = BoundaryCut.at(path.get(1), 1);
 
     const cursor = cursorFactory.create(path, cut);
 

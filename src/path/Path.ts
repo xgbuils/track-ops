@@ -60,7 +60,7 @@ export class Path {
   firstCut(): PathCut {
     return new PathCut(
       0,
-      BoundaryCut.atIndex(0, this.#subpaths[0].first()),
+      BoundaryCut.at(this.#subpaths[0].first(), 0),
     );
   }
 
@@ -69,7 +69,7 @@ export class Path {
     const subpath = this.#subpaths[lastIndex];
     return new PathCut(
       lastIndex,
-      BoundaryCut.atIndex(subpath.length - 1, subpath.last()),
+      BoundaryCut.at(subpath.last(), subpath.length - 1),
     );
   }
 

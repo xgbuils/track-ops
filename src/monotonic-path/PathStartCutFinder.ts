@@ -64,13 +64,13 @@ export class PathStartCutFinder {
 
   #cutFromInsideIndex(insideIndex: number): BoundaryCut {
     if (insideIndex === 0 || this.#area.includes(this.#path.get(0))) {
-      return BoundaryCut.atIndex(0, this.#path.get(0));
+      return BoundaryCut.at(this.#path.get(0), 0);
     }
 
     const startBoundary = this.#search.findBoundaryIndices(insideIndex, 0);
     const beforeIndex = startBoundary.outsideIndex;
     const afterIndex = startBoundary.insideIndex;
     return this.#cutOnSegment(beforeIndex, afterIndex)
-      ?? BoundaryCut.atIndex(afterIndex, this.#path.get(afterIndex));
+      ?? BoundaryCut.at(this.#path.get(afterIndex), afterIndex);
   }
 }

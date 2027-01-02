@@ -61,7 +61,7 @@ export class MonotonicPathOverlapFinder {
       new PathCrossingSearch(path, candidateArea, this.#areaFactory),
       this.#segmentFactory,
     ).resolve()
-      ?? BoundaryCut.atIndex(0, path.first());
+      ?? BoundaryCut.at(path.first(), 0);
   }
 
   #areaOf(path: MonotonicPath): Area {

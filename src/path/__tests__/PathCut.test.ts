@@ -9,22 +9,22 @@ describe("PathCut", () => {
   const coord = coordinateFactory.create(1, 0);
 
   it("orders by subpath before comparing boundary cuts", () => {
-    const first = new PathCut(0, BoundaryCut.atIndex(5, coord));
-    const second = new PathCut(1, BoundaryCut.atIndex(0, coord));
+    const first = new PathCut(0, BoundaryCut.at(coord, 5));
+    const second = new PathCut(1, BoundaryCut.at(coord, 0));
 
     expect(first.compareTo(second)).toBeLessThan(0);
   });
 
   it("orders by boundary cut within the same subpath", () => {
-    const first = new PathCut(0, BoundaryCut.atIndex(1, coord));
-    const second = new PathCut(0, BoundaryCut.atIndex(2, coord));
+    const first = new PathCut(0, BoundaryCut.at(coord, 1));
+    const second = new PathCut(0, BoundaryCut.at(coord, 2));
 
     expect(first.compareTo(second)).toBeLessThan(0);
   });
 
   it("considers equal subpath and coordinate as equal", () => {
-    const first = new PathCut(0, BoundaryCut.atIndex(1, coord));
-    const second = new PathCut(0, BoundaryCut.between(1, 2, coord, 0.5));
+    const first = new PathCut(0, BoundaryCut.at(coord, 1));
+    const second = new PathCut(0, BoundaryCut.at(coord, 1.5));
 
     expect(first.isEqual(second)).toBe(true);
   });
